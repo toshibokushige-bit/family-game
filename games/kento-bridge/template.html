@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>にんじゃけんと ぶんしん大橋</title>
+<style>
+  html,body{margin:0;padding:0;background:#10202c;height:100%;overflow:hidden;}
+  body{display:flex;align-items:center;justify-content:center;}
+  canvas{display:block;touch-action:none;user-select:none;-webkit-user-select:none;}
+</style>
+</head>
+<body>
+<canvas id="game" width="540" height="960"></canvas>
+<script>
+__AUTOSAVE__
+'use strict';
+const VERSION = '0.2';
+const ART = __ART__;
+
+const W = 540, H = 960;
+const BL = 58, BR = 482;              // はしの 左右のはし
+const PY = 838;                       // けんとの 足もと
+const LINE = 880;                     // ぼうえいせん
+const MAX_CLONES = 999;
+
+/* ================= データ ================= */
+const ENEMY = {
+  mouse: { hp: 3,  v: 88,  r: 22, bite: 1, pct: 0.02, steal: 1 },
+  crow:  { hp: 8,  v: 118, r: 26, bite: 2, pct: 0.03, steal: 2 },
+  bear:  { hp: 70, v: 46,  r: 46, bite: 6, pct: 0.12, steal: 3 },
+};
+
+// ボーナス板: need 発 当てるごとに inc ずつ 数字が 上がる
+const BOARD = {
+  '+':    { need: 2.6, inc: 1, name: 'ぶんしん' },
+  'x':    { need: 45,  inc: 1, name: 'ぶんしん' },
+  'pow':  { need: 3,   inc: 5, name: 'いりょく' },
+  'rate': { need: 5,   inc: 5, name: 'れんしゃ' },
+};
+
+const WEAPON = {
+  shuriken: { name: 'しゅりけん',     dmg: 1,    pierce: 1, size: 22, every: 0.30 },
+  big:      { name: 'おおしゅりけん', dmg: 1.35, pierce: 4, size: 38, every: 0.30 },
+  wind:     { name: 'かまいたち',     dmg: 0.9,  pierce: 2, size: 34, every: 0.28 },
+  fire:     { name: 'ほのおの術',     dmg: 1.1,  pierce: 1, size: 32, every: 0.34 },
+};
+
+const FAMILY = {
+  taichi: { name: 'たいち', skill: 'ばくだんで まとめて ドカン!',   color: '#8ede7a' },
+  nozomi: { name: 'のぞみ', skill: 'おどりで 敵が ゆっくりになる',   color: '#ff9ec7' },
+  erika:  { name: 'えりか', skill: 'たてで こうげきを ふせぐ',       color: '#8fc4ff' },
+  yushi:  { name: 'ゆうし', skill: 'かみなりで 敵を うちぬく',       color: '#c9a0ff' },
+};
+const FAMILY_IDS = Object.keys(FAMILY);
+
+// 行: [t秒, 種類, ...]   板: [種類, はじめの数, 上限]
+const STAGES = [
+  {
+    name: 'おうちの まえの はし', bg: 'bridge', candy: 15, start: 6, hpMul: 1,
+    boss: { hp: 5000, speed: 13, atk: 5.5, warn: 1.7, add: 7, addN: 4, sprite: 'boss', name: 'どろぼう大将' },
+    bossTime: 50, stars: [20, 50],
+    script: [
+      [1.5, 'mice', 5],
+      [4,   'gate', ['+', 5, 30], ['+', -2, 10]],
+      [9,   'mice', 8],
+      [13,  'item', 'barrel', 'L', 25, 'big'],
+      [16,  'mice', 10],
+      [19,  'gate', ['+', 4, 30], ['x', 2, 3]],
+      [25,  'mice', 12],
+      [28,  'item', 'chest', 'R', 35, 'fast'],
+      [31,  'gate', ['pow', 20, 100], ['+', 6, 35]],
+      [36,  'bear', 1],
+      [39,  'mice', 14],
+      [41,  'gate', ['+', 10, 45], ['rate', 10, 50]],
+    ],
+  },
+  {
+    name: 'こうえんの はし', bg: 'bridge2', candy: 12, start: 5, hpMul: 1.6,
+    boss: { hp: 24000, speed: 15, atk: 4.6, warn: 1.4, add: 6, addN: 8, sprite: 'boss', name: 'どろぼう大将' },
+    bossTime: 56, stars: [50, 120],
+    script: [
+      [1.5, 'mice', 8],
+      [4,   'gate', ['+', 4, 40], ['+', -4, 16]],
+      [9,   'mice', 14],
+      [11,  'item', 'barrel', 'L', 30, 'wind'],
+      [11.1,'item', 'barrel', 'R', 30, 'big'],
+      [17,  'gate', ['x', 2, 3], ['+', 6, 40]],
+      [22,  'mice', 20],
+      [24,  'bear', 1],
+      [28,  'gold', 'R', 60],
+      [31,  'mice', 22],
+      [34,  'gate', ['pow', 20, 120], ['+', 8, 50]],
+      [39,  'bear', 2],
+      [42,  'item', 'chest', 'L', 50, 'wind'],
+      [43,  'mice', 26],
+      [47,  'gate', ['+', 12, 60], ['rate', 15, 60]],
+      [51,  'mice', 24],
+    ],
+  },
+  {
+    name: '夕やけの 大橋', bg: 'bridge3', candy: 12, start: 5, hpMul: 2.4,
+    boss: { hp: 36000, speed: 16, atk: 4.2, warn: 1.3, add: 5.5, addN: 10, sprite: 'boss', name: 'どろぼう大将' },
+    bossTime: 60, stars: [80, 180],
+    script: [
+      [1.5, 'mice', 10],
+      [4,   'gate', ['+', 5, 50], ['+', -6, 20]],
+      [9,   'crow', 4],
+      [12,  'item', 'barrel', 'L', 35, 'fire'],
+      [12.1,'item', 'barrel', 'R', 35, 'wind'],
+      [17,  'mice', 24],
+      [19,  'gate', ['+', 6, 55], ['x', 2, 3]],
+      [24,  'crow', 6],
+      [26,  'bear', 2],
+      [30,  'gold', 'L', 80],
+      [33,  'mice', 30],
+      [35,  'gate', ['pow', 25, 140], ['+', -10, 30]],
+      [40,  'crow', 8],
+      [43,  'item', 'chest', 'R', 60, 'fire'],
+      [45,  'bear', 2],
+      [48,  'gate', ['+', 15, 80], ['rate', 15, 70]],
+      [53,  'mice', 34],
+    ],
+  },
+  {
+    name: 'よるの 大橋', bg: 'bridge4', candy: 12, start: 5, hpMul: 3.4,
+    boss: { hp: 75000, speed: 17, atk: 3.8, warn: 1.2, add: 5, addN: 12, sprite: 'boss', name: 'どろぼう大将' },
+    bossTime: 64, stars: [120, 260],
+    script: [
+      [1.5, 'mice', 12],
+      [4,   'gate', ['+', -8, 30], ['+', 5, 45]],
+      [9,   'crow', 7],
+      [11,  'mice', 20],
+      [13,  'item', 'barrel', 'L', 40, 'big'],
+      [13.1,'item', 'barrel', 'R', 40, 'fire'],
+      [18,  'gate', ['x', 2, 4], ['+', -12, 40]],
+      [23,  'bear', 2],
+      [25,  'mice', 34],
+      [30,  'gold', 'R', 100],
+      [32,  'crow', 10],
+      [34,  'gate', ['+', -15, 60], ['pow', 25, 150]],
+      [40,  'mice', 40],
+      [42,  'bear', 3],
+      [45,  'item', 'chest', 'L', 70, 'wind'],
+      [49,  'gate', ['+', 15, 100], ['+', -5, 60]],
+      [53,  'crow', 10],
+      [56,  'mice', 40],
+      [58,  'gate', ['rate', 20, 80], ['+', 12, 70]],
+    ],
+  },
+  {
+    name: 'どろぼう城の はし', bg: 'bridge5', candy: 12, start: 5, hpMul: 4.4,
+    boss: { hp: 130000, speed: 15, atk: 3.8, warn: 1.2, add: 5, addN: 14, sprite: 'king', name: 'どろぼう大王', rage: true },
+    bossTime: 68, stars: [180, 380],
+    script: [
+      [1.5, 'mice', 14],
+      [4,   'gate', ['+', 6, 60], ['+', -8, 30]],
+      [8,   'crow', 8],
+      [11,  'item', 'barrel', 'L', 45, 'wind'],
+      [11.1,'item', 'barrel', 'R', 45, 'fire'],
+      [15,  'mice', 30],
+      [18,  'gate', ['x', 2, 4], ['+', 8, 60]],
+      [23,  'bear', 3],
+      [26,  'mice', 36],
+      [29,  'gold', 'L', 120],
+      [32,  'gate', ['pow', 30, 180], ['+', -20, 50]],
+      [37,  'crow', 12],
+      [40,  'mice', 44],
+      [43,  'item', 'chest', 'R', 80, 'big'],
+      [46,  'gate', ['+', 20, 120], ['rate', 20, 80]],
+      [51,  'bear', 3],
+      [54,  'mice', 48],
+      [57,  'gate', ['x', 2, 3], ['+', 30, 100]],
+      [62,  'crow', 12],
+    ],
+  },
+];
+
+/* ================= ゲームの ロジック（描画と 分ける） ================= */
+// opt: { stage: 1-5, family: ['taichi', ...], gold: 家族の たからばこが 出るか }
+function newState(seed, opt = {}) {
+  const stage = opt.stage || 1;
+  const def = STAGES[stage - 1];
+  return {
+    seed: (seed || 1) >>> 0, t: 0, idx: 0, mode: 'play', stage, def,
+    px: W / 2, clones: def.start, hp: 3, candy: def.candy,
+    fireCd: 0, weapon: 'shuriken', wlv: 1, pow: 0, rate: 0,
+    family: (opt.family || []).slice(), gold: !!opt.gold && stage >= 2, joined: null, joinT: 0,
+    bombCd: 2.5, boltCd: 1.5, shield: 0,
+    bullets: [], enemies: [], gates: [], crates: [], queue: [],
+    boss: null, warns: [], ult: 0, ultFx: 0, inv: 0,
+    fx: [], msg: null, events: [], reason: '', stars: 0,
+  };
+}
+
+function rnd(S) {
+  S.seed = (Math.imul(S.seed, 1664525) + 1013904223) >>> 0;
+  return S.seed / 4294967296;
+}
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const squadHalf = S => Math.min(24 + S.clones * 2.6, 92);
+const has = (S, id) => S.family.indexOf(id) >= 0;
+const slow = S => has(S, 'nozomi') ? 0.72 : 1;
+const power = S => (1 + S.clones) * (1 + S.pow / 100);
+const emit = (S, e) => { S.events.push(e); };
+const say = (S, text, sec) => { S.msg = { text, t: sec || 1.4 }; };
+const pop = (S, x, y, text, color, size) => { S.fx.push({ kind: 'text', x, y, text, color: color || '#fff', size: size || 26, t: 0.8 }); };
+const puff = (S, x, y, r, color) => { S.fx.push({ kind: 'puff', x, y, r, color: color || '#fff', t: 0.3 }); };
+
+function addEnemyWave(S, type, n) {
+  if (type === 'bear') {
+    for (let i = 0; i < n; i++) {
+      const x = n === 1 ? BL + 80 + rnd(S) * (BR - BL - 160) : BL + 70 + (i % 3) * ((BR - BL - 140) / 2);
+      S.queue.push({ type, x, at: S.t + i * 0.7 });
+    }
+    return;
+  }
+  // ひとかたまりで 来る。はしの どこに 出るかは 毎回ちがう
+  const cx = BL + 90 + rnd(S) * (BR - BL - 180);
+  for (let i = 0; i < n; i++) {
+    const x = clamp(cx + (rnd(S) - 0.5) * 220, BL + 22, BR - 22);
+    S.queue.push({ type, x, at: S.t + i * (n > 24 ? 0.1 : 0.16) });
+  }
+}
+
+function makeSide(spec) {
+  return { k: spec[0], n: spec[1], max: spec[2], charge: 0, pulse: 0 };
+}
+
+function spawn(S, row) {
+  const [, kind, a, b, c, d] = row;
+  if (kind === 'mice') addEnemyWave(S, 'mouse', a);
+  else if (kind === 'crow' || kind === 'bear') addEnemyWave(S, kind, a);
+  else if (kind === 'gate') S.gates.push({ y: -40, l: makeSide(a), r: makeSide(b) });
+  else if (kind === 'item') {
+    const hp = Math.round(c + S.clones * 0.8);   // ぶんしんが 多いほど かたくする
+    S.crates.push({ kind: a, x: b === 'L' ? BL + 85 : BR - 85, y: -50, hp, item: d });
+  } else if (kind === 'gold') {
+    if (!S.gold) return;
+    const hp = Math.round(b + S.clones * 1.2);
+    S.crates.push({ kind: 'gold', x: a === 'L' ? BL + 85 : BR - 85, y: -50, hp, item: 'family' });
+    say(S, 'きんの たからばこだ!', 1.8);
+    emit(S, 'rare');
+  }
+}
+
+function spawnBoss(S) {
+  const d = S.def.boss;
+  S.boss = { x: W / 2, y: -100, hp: d.hp, max: d.hp, atk: 4, add: d.add * 0.8, hurt: 0, rage: false };
+  say(S, d.name + 'が きた!', 2);
+  emit(S, 'boss');
+}
+
+function addClones(S, n) {
+  S.clones = clamp(S.clones + n, 0, MAX_CLONES);
+}
+
+function damageSquad(S, n) {
+  if (S.inv > 0) return;
+  if (has(S, 'erika') && S.shield <= 0) {
+    S.shield = 6; S.inv = 0.5;
+    pop(S, S.px, PY - 130, 'えりかが ふせいだ!', FAMILY.erika.color, 24);
+    emit(S, 'guard');
+    return;
+  }
+  if (S.clones > 0) {
+    const lost = Math.min(S.clones, n);
+    S.clones -= lost;
+    pop(S, S.px, PY - 110, '-' + lost, '#ff8a80');
+  } else {
+    S.hp -= 1;
+    S.inv = 1;
+    pop(S, S.px, PY - 110, 'いたっ!', '#ff8a80');
+  }
+  emit(S, 'hit');
+  if (S.hp <= 0) lose(S, 'けんとが やられた…');
+}
+
+function lose(S, reason) {
+  if (S.mode !== 'play') return;
+  S.mode = 'lose'; S.reason = reason; emit(S, 'lose');
+}
+function win(S) {
+  S.mode = 'win';
+  const [two, three] = S.def.stars;
+  S.stars = S.clones >= three ? 3 : S.clones >= two ? 2 : 1;
+  emit(S, 'win');
+}
+
+function fire(S) {
+  const wp = WEAPON[S.weapon];
+  const n = 1 + S.clones;
+  // ぶんしんが 多いほど 手裏剣の 本数も ふえる（さいだい 14本）
+  let k = Math.min(n, 6 + Math.floor(S.clones / 25), 14);
+  const dmg = (power(S) / k) * wp.dmg * (1 + 0.25 * (S.wlv - 1));
+  const half = Math.min(24 + S.clones * 2, 74) + Math.min(70, S.clones / 3);
+  const wind = S.weapon === 'wind';
+  if (wind) k += 2;
+  for (let i = 0; i < k; i++) {
+    const off = k === 1 ? 0 : -half + (2 * half * i) / (k - 1);
+    const vx = wind ? ((i % 3) - 1) * 190 : 0;
+    // 一列の 壁に 見えないように 高さを ずらす
+    S.bullets.push({ x: S.px + off, y: PY - 70 - (i % 3) * 16, vx, dmg, pierce: wp.pierce, weapon: S.weapon, hit: [] });
+  }
+  emit(S, 'shot');
+}
+
+function chargeBoard(S, side, x, y) {
+  const B = BOARD[side.k];
+  side.charge += 1;
+  if (side.n >= side.max) return;
+  if (side.charge >= B.need) {
+    side.charge -= B.need;
+    side.n = Math.min(side.max, side.n + B.inc);
+    side.pulse = 0.14;
+    emit(S, 'up');
+    if (side.n >= side.max) { pop(S, x, y - 40, 'MAX!', '#fff27a', 34); emit(S, 'max'); }
+  }
+}
+
+function openCrate(S, c) {
+  if (c.item === 'family') {
+    const rest = FAMILY_IDS.filter(id => !has(S, id));
+    if (rest.length) {
+      const id = rest[Math.floor(rnd(S) * rest.length)];
+      S.family.push(id); S.joined = id; S.joinT = 2.6;
+      say(S, FAMILY[id].name + 'が なかまに なった!', 2.6);
+      emit(S, 'join');
+    } else {
+      addClones(S, 60);
+      say(S, 'かぞくの おうえん! ぶんしん +60', 2);
+      emit(S, 'item');
+    }
+    return;
+  }
+  if (c.item === 'fast') {
+    S.rate = Math.min(120, S.rate + 30);
+    say(S, 'はやうち ゲット!');
+  } else if (S.weapon === c.item) {
+    S.wlv = Math.min(3, S.wlv + 1);
+    say(S, WEAPON[c.item].name + ' レベル ' + S.wlv + '!');
+  } else {
+    S.weapon = c.item;
+    say(S, WEAPON[c.item].name + 'に ぶきチェンジ!');
+  }
+  emit(S, 'item');
+}
+
+function hurtBoss(S, dmg) {
+  const B = S.boss;
+  if (!B) return;
+  B.hp -= dmg; B.hurt = 0.08;
+  S.ult += (dmg / B.max) * 420;
+}
+
+// ばくはつ（ほのお・たいちの ばくだん）
+function blast(S, x, y, r, dmg, skip) {
+  puff(S, x, y, r, '#ffb347');
+  for (const e of S.enemies) {
+    if (e === skip || e.hp <= 0) continue;
+    if (Math.hypot(e.x - x, e.y - y) < r + ENEMY[e.type].r * 0.5) e.hp -= dmg;
+  }
+}
+
+function hitBullet(S, b) {
+  // ボーナス板と たるは 手裏剣を うけとめる（おくの 敵には 当たらない）
+  for (const g of S.gates) {
+    if (b.y > g.y + 30 || b.y < g.y - 30) continue;
+    const side = b.x < W / 2 ? g.l : g.r;
+    chargeBoard(S, side, b.x < W / 2 ? 163 : 377, g.y);
+    b.pierce = 0; return;
+  }
+  for (const c of S.crates) {
+    if (c.hp <= 0 || Math.abs(b.x - c.x) > 46 || Math.abs(b.y - c.y) > 40) continue;
+    c.hp -= b.dmg; b.pierce = 0;
+    if (c.hp <= 0) openCrate(S, c);
+    return;
+  }
+  const extra = WEAPON[b.weapon].size > 30 ? 9 : 0;
+  for (const e of S.enemies) {
+    if (e.hp <= 0 || b.hit.indexOf(e) >= 0) continue;
+    const r = ENEMY[e.type].r;
+    if (Math.abs(b.x - e.x) > r + extra || Math.abs(b.y - e.y) > r) continue;
+    e.hp -= b.dmg; b.hit.push(e); b.pierce -= 1;
+    if (b.weapon === 'fire') blast(S, e.x, e.y, 70, b.dmg * 0.8, e);
+    if (b.pierce <= 0) return;
+  }
+  const B = S.boss;
+  if (B && b.hit.indexOf(B) < 0 && Math.abs(b.x - B.x) < 96 && b.y < B.y + 50 && b.y > B.y - 90) {
+    hurtBoss(S, b.weapon === 'fire' ? b.dmg * 1.15 : b.dmg);
+    if (b.weapon === 'fire') puff(S, b.x, b.y, 40, '#ffb347');
+    b.pierce = 0;
+  }
+}
+
+function ultimate(S) {
+  S.ult = 0; S.ultFx = 0.9;
+  say(S, 'ひゃくれつけんぶ!', 1.2);
+  const dmg = 60 + S.clones;
+  for (const e of S.enemies) e.hp -= dmg;
+  if (S.boss) S.boss.hp -= S.boss.max * 0.06;
+  S.warns = [];
+  emit(S, 'ult');
+}
+
+// なかまの こうげき
+function familySkills(S, dt) {
+  S.shield = Math.max(0, S.shield - dt);
+  if (has(S, 'taichi')) {
+    S.bombCd -= dt;
+    const front = S.enemies.filter(e => e.hp > 0 && e.y > 0).sort((a, b) => b.y - a.y)[0];
+    const tgt = front || (S.boss && S.boss.y > 0 ? S.boss : null);
+    if (S.bombCd <= 0 && tgt) {
+      S.bombCd = 4.5;
+      const dmg = 30 + power(S) * 2.5;
+      blast(S, tgt.x, tgt.y, 130, dmg);
+      if (S.boss && Math.hypot(S.boss.x - tgt.x, S.boss.y - tgt.y) < 180) hurtBoss(S, dmg);
+      emit(S, 'bomb');
+    }
+  }
+  if (has(S, 'yushi')) {
+    S.boltCd -= dt;
+    if (S.boltCd <= 0 && (S.enemies.length || (S.boss && S.boss.y > 0))) {
+      S.boltCd = 2.2;
+      const dmg = 15 + power(S) * 0.9;
+      const list = S.enemies.filter(e => e.hp > 0 && e.y > 0).sort((a, b) => b.y - a.y).slice(0, 5);
+      for (const e of list) { e.hp -= dmg; S.fx.push({ kind: 'bolt', x: e.x, y: e.y, t: 0.18 }); }
+      if (S.boss && S.boss.y > 0) { hurtBoss(S, dmg * 2); S.fx.push({ kind: 'bolt', x: S.boss.x, y: S.boss.y, t: 0.18 }); }
+      emit(S, 'bolt');
+    }
+  }
+}
+
+function addWarn(S, x) {
+  S.warns.push({ x, w: 150, t: S.def.boss.warn });
+  emit(S, 'warn');
+}
+
+/* input: { target: 行きたいx or null, dir: -1/0/1 } */
+function step(S, dt, input) {
+  if (S.mode !== 'play') return;
+  const def = S.def;
+  S.t += dt;
+  S.inv = Math.max(0, S.inv - dt);
+  S.ultFx = Math.max(0, S.ultFx - dt);
+  S.joinT = Math.max(0, S.joinT - dt);
+
+  // いどう（左右だけ）
+  const speed = 520 * dt;
+  if (input.dir) S.px += input.dir * speed;
+  else if (input.target != null) S.px += clamp(input.target - S.px, -speed, speed);
+  S.px = clamp(S.px, BL + 24, BR - 24);
+
+  while (S.idx < def.script.length && def.script[S.idx][0] <= S.t) spawn(S, def.script[S.idx++]);
+  if (!S.boss && S.t >= def.bossTime) spawnBoss(S);
+  for (let i = S.queue.length - 1; i >= 0; i--) {
+    const q = S.queue[i];
+    if (q.at <= S.t) {
+      const d = ENEMY[q.type];
+      let hp = d.hp * def.hpMul;
+      if (q.type === 'bear') hp += S.clones * 0.8;
+      S.enemies.push({ type: q.type, x: q.x, x0: q.x, y: -40, hp, phase: rnd(S) * 6 });
+      S.queue.splice(i, 1);
+    }
+  }
+
+  S.fireCd -= dt;
+  if (S.fireCd <= 0) { S.fireCd += WEAPON[S.weapon].every / (1 + S.rate / 100); fire(S); }
+
+  for (const b of S.bullets) {
+    // すりぬけないように こまかく 進める
+    for (let i = 0; i < 2 && b.pierce > 0; i++) { b.y -= 340 * dt; b.x += b.vx * dt / 2; hitBullet(S, b); }
+  }
+  S.bullets = S.bullets.filter(b => b.pierce > 0 && b.y > 0 && b.x > BL - 20 && b.x < BR + 20);
+
+  familySkills(S, dt);
+
+  for (const g of S.gates) {
+    g.y += 95 * dt;
+    g.l.pulse = Math.max(0, g.l.pulse - dt);
+    g.r.pulse = Math.max(0, g.r.pulse - dt);
+    if (!g.done && g.y >= PY - 40) {
+      g.done = true;
+      const side = S.px < W / 2 ? g.l : g.r;
+      const before = S.clones;
+      if (side.k === '+' || side.k === 'x') {
+        if (side.k === 'x') addClones(S, Math.max(1, S.clones) * (side.n - 1));
+        else addClones(S, side.n);
+        const d = S.clones - before;
+        pop(S, S.px, PY - 120, (d >= 0 ? '+' : '') + d, d >= 0 ? '#9ef5a0' : '#ff8a80', Math.min(64, 28 + Math.abs(d) / 3));
+        emit(S, d >= 0 ? 'gate' : 'hit');
+      } else {
+        if (side.k === 'pow') S.pow = Math.min(400, S.pow + side.n);
+        else S.rate = Math.min(120, S.rate + side.n);
+        pop(S, S.px, PY - 120, BOARD[side.k].name + ' +' + side.n + '%', '#ffd94d', 32);
+        emit(S, 'gate');
+      }
+    }
+  }
+  S.gates = S.gates.filter(g => !g.done);
+
+  for (const c of S.crates) {
+    c.y += 62 * dt * (c.kind === 'gold' ? 0.85 : 1);
+    if (c.hp > 0 && c.y > PY - 70 && Math.abs(c.x - S.px) < squadHalf(S) + 30) {
+      c.hp = 0; damageSquad(S, Math.max(5, Math.ceil(S.clones * 0.08)));   // ぶつかった
+    }
+  }
+  S.crates = S.crates.filter(c => c.hp > 0 && c.y < H + 60);
+
+  for (const e of S.enemies) {
+    const d = ENEMY[e.type];
+    if (e.hp <= 0) continue;
+    e.y += d.v * dt * slow(S);
+    if (e.type === 'crow') e.x = clamp(e.x0 + Math.sin(e.y / 70 + e.phase) * 70, BL + 24, BR - 24);
+    if (e.y > PY - 56 && e.y < PY + 20 && Math.abs(e.x - S.px) < squadHalf(S) + d.r * 0.6) {
+      e.gone = true; damageSquad(S, Math.max(d.bite, Math.ceil(S.clones * d.pct)));
+    } else if (e.y >= LINE) {
+      e.gone = true; S.candy = Math.max(0, S.candy - d.steal);
+      pop(S, e.x, LINE - 20, 'おかし -' + d.steal, '#ffd94d');
+      emit(S, 'steal');
+      if (S.candy <= 0) lose(S, 'おかしを ぜんぶ とられた…');
+    }
+  }
+  let kills = 0;
+  S.enemies = S.enemies.filter(e => {
+    if (e.hp <= 0) { kills++; puff(S, e.x, e.y, 26); return false; }
+    return !e.gone;
+  });
+  if (kills) { S.ult += kills * 1.1; emit(S, 'ko'); }
+
+  const B = S.boss;
+  if (B) {
+    const d = def.boss;
+    B.hurt = Math.max(0, B.hurt - dt);
+    if (B.y < 130) B.y += 130 * dt;                // とうじょう
+    else B.y += d.speed * dt * slow(S);            // じわじわ 前へ
+    B.x = W / 2 + Math.sin(S.t * 0.7) * 100;
+    if (d.rage && !B.rage && B.hp < B.max / 2) {
+      B.rage = true; say(S, d.name + 'が おこった!', 1.8); emit(S, 'boss');
+    }
+    B.atk -= dt;
+    if (B.atk <= 0 && !S.warns.length) {
+      addWarn(S, S.px);
+      if (B.rage) addWarn(S, S.px < W / 2 ? BR - 90 : BL + 90);
+      B.atk = d.atk * (B.rage ? 0.85 : 1);
+    }
+    B.add -= dt;
+    if (B.add <= 0) { B.add = d.add; addEnemyWave(S, B.rage ? 'crow' : 'mouse', B.rage ? Math.ceil(d.addN / 2) : d.addN); }
+    if (B.hp <= 0) { B.hp = 0; win(S); return; }
+    if (B.y >= LINE - 130) lose(S, 'ぼうえいせんを こえられた…');
+  }
+  for (const w of S.warns) {
+    w.t -= dt;
+    if (w.t <= 0) {
+      if (Math.abs(S.px - w.x) < w.w / 2) damageSquad(S, Math.max(4, Math.ceil(S.clones * 0.25)));
+      puff(S, w.x, PY - 30, 80);
+      emit(S, 'slam');
+    }
+  }
+  S.warns = S.warns.filter(w => w.t > 0);
+
+  if (S.ult >= 100) ultimate(S);
+
+  for (const f of S.fx) f.t -= dt;
+  S.fx = S.fx.filter(f => f.t > 0);
+  if (S.msg && (S.msg.t -= dt) <= 0) S.msg = null;
+}
+
+/* ================= きろく ================= */
+const newProgress = () => ({ unlocked: 1, stars: [0, 0, 0, 0, 0], family: [], gold: true });
+function validProgress(d) {
+  const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+  return !!d && int(d.unlocked, 1, 5) && Array.isArray(d.stars) && d.stars.length === 5 && d.stars.every(v => int(v, 0, 3))
+    && Array.isArray(d.family) && d.family.length <= 4 && d.family.every(id => FAMILY_IDS.indexOf(id) >= 0)
+    && new Set(d.family).size === d.family.length && typeof d.gold === 'boolean';
+}
+
+/* ================= 描画 ================= */
+const canvas = document.getElementById('game');
+const g = canvas.getContext('2d');
+const IMG = {};
+for (const k in ART) { IMG[k] = new Image(); IMG[k].src = ART[k]; }
+const ready = img => img && img.width;
+
+// 足もと(x,y)を 基準に、高さ h で えがく
+function sprite(img, x, y, h, alpha) {
+  if (!ready(img)) return;
+  const w = h * img.width / img.height;
+  if (alpha != null) g.globalAlpha = alpha;
+  g.drawImage(img, x - w / 2, y - h, w, h);
+  g.globalAlpha = 1;
+}
+function text(str, x, y, size, color, align) {
+  g.font = '900 ' + size + 'px "Hiragino Maru Gothic ProN","Yu Gothic",sans-serif';
+  g.textAlign = align || 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = Math.max(3, size / 5);
+  g.strokeStyle = '#1b1b2b';
+  g.strokeText(str, x, y);
+  g.fillStyle = color || '#fff';
+  g.fillText(str, x, y);
+}
+function box(x, y, w, h, fill) { g.fillStyle = fill; g.fillRect(x, y, w, h); }
+function frameBox(x, y, w, h, fill, line) {
+  box(x, y, w, h, fill);
+  g.strokeStyle = line || '#fff'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
+}
+
+const TINT = { bridge2: 'rgba(120,220,140,.18)', bridge3: 'rgba(255,120,40,.24)', bridge4: 'rgba(20,30,90,.45)', bridge5: 'rgba(90,30,110,.38)' };
+function drawBg(key) {
+  const img = IMG[key || 'bridge'];
+  if (ready(img)) { g.drawImage(img, 0, 0, W, H); return; }
+  if (ready(IMG.bridge)) g.drawImage(IMG.bridge, 0, 0, W, H);
+  else box(0, 0, W, H, '#8a6a4a');
+  if (TINT[key]) box(0, 0, W, H, TINT[key]);
+}
+
+const familyImg = id => IMG['back_' + id];
+const faceImg = id => IMG['face_' + id];
+
+function drawSquad(S, time) {
+  const n = Math.min(S.clones, 30);
+  const frame = i => ((Math.floor(time * 8 + i) % 2) ? IMG.kentoB : IMG.kentoA);
+  // ぶんしん: まん中は 本人の 場所。左右に 5人ずつ、3列まで ならべる
+  const spot = [];
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 10);
+    const side = i % 2 ? 1 : -1;
+    const k = Math.floor((i % 10) / 2);
+    spot.push({ x: S.px + side * (34 + k * 22 + (row % 2) * 11), y: PY - 8 + row * 20, i });
+  }
+  spot.sort((p, q) => p.y - q.y);   // 手前の 列を あとに かく
+  g.fillStyle = 'rgba(120,205,255,.5)';   // ぶんしんは 足もとを 光らせて 見分ける
+  for (const p of spot) { g.beginPath(); g.ellipse(clamp(p.x, BL + 8, BR - 8), p.y - 3, 14, 5, 0, 0, 7); g.fill(); }
+  for (const p of spot) sprite(frame(p.i), clamp(p.x, BL + 8, BR - 8), p.y, 62, 0.82);
+
+  // なかまは けんとの 左右に ならぶ
+  const places = [[-66, 30], [66, 30], [-126, 40], [126, 40]];
+  S.family.forEach((id, i) => {
+    const x = clamp(S.px + places[i][0], BL + 20, BR - 20);
+    const y = PY + places[i][1] + Math.sin(time * 6 + i * 2) * 3;
+    g.fillStyle = FAMILY[id].color;
+    g.globalAlpha = 0.6; g.beginPath(); g.ellipse(x, y - 4, 28, 10, 0, 0, 7); g.fill(); g.globalAlpha = 1;
+    if (ready(familyImg(id))) sprite(familyImg(id), x, y, 92);
+    else text(FAMILY[id].name, x, y - 30, 18, FAMILY[id].color);
+  });
+
+  const blink = S.inv > 0 && Math.floor(time * 16) % 2;
+  if (!blink) sprite(frame(0), S.px, PY, 96);
+  if (has(S, 'erika') && S.shield <= 0) {
+    g.strokeStyle = 'rgba(150,200,255,.85)'; g.lineWidth = 5;
+    g.beginPath(); g.arc(S.px, PY - 46, 62, 0, 7); g.stroke();
+  }
+  text(String(S.clones + 1) + 'にん', S.px, PY + 66, 24, '#aee4ff');
+}
+
+function boardStyle(s) {
+  const v = s.n;
+  if (v < 0) return 'rgba(225,55,55,.82)';
+  const rate = s.k === '+' ? v : s.k === 'x' ? (v - 1) * 25 : v / 2;
+  if (rate >= 60) return 'rgba(205,60,210,.88)';
+  if (rate >= 30) return 'rgba(214,150,0,.88)';
+  if (rate >= 15) return 'rgba(30,160,90,.84)';
+  return 'rgba(40,130,240,.8)';
+}
+
+function drawGate(gt, time) {
+  const half = (BR - BL) / 2;
+  [[gt.l, BL], [gt.r, BL + half]].forEach(([s, x]) => {
+    const grow = s.pulse > 0 ? 5 : 0;
+    frameBox(x + 4 - grow, gt.y - 34 - grow, half - 8 + grow * 2, 68 + grow * 2, boardStyle(s), s.n >= s.max ? '#fff27a' : '#fff');
+    const label = s.k === 'x' ? '×' + s.n : s.k === '+' ? (s.n >= 0 ? '+' + s.n : String(s.n)) : '+' + s.n + '%';
+    text(BOARD[s.k].name, x + half / 2, gt.y - 18, 17);
+    text(label, x + half / 2, gt.y + 7, 34 + (s.pulse > 0 ? 8 : 0), s.n >= s.max ? '#fff27a' : '#fff');
+    if (s.n >= s.max) text('MAX', x + half - 30, gt.y - 30, 16, '#fff27a');
+    else {
+      // つぎに 数字が 上がるまでの ゲージ
+      box(x + 14, gt.y + 26, half - 28, 4, 'rgba(0,0,0,.35)');
+      box(x + 14, gt.y + 26, (half - 28) * Math.min(1, s.charge / BOARD[s.k].need), 4, '#fff');
+    }
+  });
+}
+
+function drawCrate(c, time) {
+  if (c.kind === 'gold') {
+    g.fillStyle = 'rgba(255,225,80,' + (0.35 + 0.2 * Math.sin(time * 9)).toFixed(2) + ')';
+    g.beginPath(); g.arc(c.x, c.y, 66, 0, 7); g.fill();
+    if (ready(IMG.chest)) sprite(IMG.chest, c.x, c.y + 44, 96);
+    else box(c.x - 40, c.y - 30, 80, 60, '#d9a520');
+    text('かぞく レア!', c.x, c.y - 62, 22, '#fff27a');
+  } else {
+    const img = c.kind === 'barrel' ? IMG.barrel : IMG.chest;
+    if (ready(img)) sprite(img, c.x, c.y + 44, 92);
+    else box(c.x - 40, c.y - 30, 80, 60, '#8a5a30');
+    const name = c.item === 'fast' ? 'はやうち' : WEAPON[c.item].name;
+    const icon = c.item === 'big' ? IMG.shuriken : c.item === 'wind' ? IMG.wind : c.item === 'fire' ? IMG.fire : null;
+    if (ready(icon)) sprite(icon, c.x, c.y - 66, 40);
+    text(name, c.x, c.y - 52, 19, '#ffe27a');
+  }
+  text(String(Math.ceil(c.hp)), c.x, c.y + 6, 30);
+}
+
+function drawBullet(b, time, scale) {
+  const wp = WEAPON[b.weapon];
+  const s = wp.size * scale;
+  const img = b.weapon === 'wind' ? IMG.wind : b.weapon === 'fire' ? IMG.fire : IMG.shuriken;
+  if (ready(img)) {
+    g.save(); g.translate(b.x, b.y);
+    g.rotate(b.weapon === 'fire' ? 0 : time * 18);
+    g.drawImage(img, -s / 2, -s / 2, s, s);
+    g.restore();
+  } else box(b.x - 3, b.y - 3, 6, 6, b.weapon === 'fire' ? '#ff8c33' : b.weapon === 'wind' ? '#9ee7ff' : '#fff');
+}
+
+function drawBoss(S) {
+  const B = S.boss, d = S.def.boss;
+  const img = ready(IMG[d.sprite]) ? IMG[d.sprite] : IMG.boss;
+  sprite(img, B.x, B.y + 80, d.sprite === 'king' ? 260 : 230, B.hurt > 0 ? 0.65 : 1);
+}
+
+function draw(S, time) {
+  drawBg(S.def.bg);
+  g.fillStyle = 'rgba(255,217,77,.85)';
+  for (let x = BL; x < BR; x += 34) g.fillRect(x, LINE, 22, 6);
+
+  for (const w of S.warns) {
+    const a = 0.28 + 0.2 * Math.sin(time * 22);
+    box(w.x - w.w / 2, 300, w.w, LINE - 300, 'rgba(255,40,40,' + a.toFixed(2) + ')');
+    text('!', w.x, 620, 64, '#fff');
+  }
+  for (const gt of S.gates) drawGate(gt, time);
+  for (const c of S.crates) drawCrate(c, time);
+  if (S.boss) drawBoss(S);
+  const list = S.enemies.slice().sort((a, b) => a.y - b.y);
+  list.forEach((e, i) => {
+    const flip = Math.floor(time * 7 + i) % 2;
+    if (e.type === 'bear') sprite(IMG.bear, e.x, e.y + 46, 118);
+    else if (e.type === 'crow') {
+      const img = flip ? IMG.crowB : IMG.crowA;
+      if (ready(img)) sprite(img, e.x, e.y + 34, 72);
+      else { box(e.x - 20, e.y - 14, 40, 28, '#222'); text('カラス', e.x, e.y, 14); }
+    } else sprite(flip ? IMG.mouseB : IMG.mouseA, e.x, e.y + 28, 64);
+  });
+
+  const scale = Math.min(1.5, 1 + S.pow / 400);   // いりょくが 上がると 大きくなる
+  for (const b of S.bullets) drawBullet(b, time, scale);
+
+  drawSquad(S, time);
+
+  for (const f of S.fx) {
+    if (f.kind === 'puff') {
+      g.globalAlpha = Math.min(0.85, f.t * 3);
+      g.fillStyle = f.color;
+      g.beginPath(); g.arc(f.x, f.y, f.r * (1.3 - f.t * 2), 0, 7); g.fill();
+      g.globalAlpha = 1;
+    } else if (f.kind === 'bolt') {
+      g.strokeStyle = '#fff27a'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(f.x + 20, f.y - 200);
+      g.lineTo(f.x - 14, f.y - 120); g.lineTo(f.x + 12, f.y - 100); g.lineTo(f.x, f.y);
+      g.stroke();
+    } else text(f.text, f.x, f.y - (0.8 - f.t) * 40, f.size, f.color);
+  }
+
+  if (S.ultFx > 0) {
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 6;
+    for (let i = 0; i < 14; i++) {
+      const x = (i * 97 + Math.floor(time * 30) * 53) % W;
+      const y = (i * 211 + Math.floor(time * 30) * 89) % (H - 200);
+      g.beginPath(); g.moveTo(x - 40, y + 40); g.lineTo(x + 40, y - 40); g.stroke();
+    }
+  }
+
+  // うえの 表示（左上は ゲームセンターの ボタンが のるので あける）
+  box(0, 0, W, 104, 'rgba(16,32,44,.82)');
+  text('おかし ' + S.candy, 292, 24, 24, '#ffd94d');
+  text('けんと ' + '♥'.repeat(Math.max(0, S.hp)), W - 14, 24, 24, '#ff9a9a', 'right');
+  text(S.stage + 'めん', 14, 68, 22, '#cfe8ff', 'left');
+  const extra = WEAPON[S.weapon].name + (S.wlv > 1 ? ' Lv' + S.wlv : '')
+    + (S.pow ? '　いりょく+' + S.pow + '%' : '') + (S.rate ? '　れんしゃ+' + S.rate + '%' : '');
+  text(extra, W - 14, 68, 18, '#fff', 'right');
+  box(14, 88, W - 28, 10, '#304656');
+  box(14, 88, (W - 28) * Math.min(1, S.ult / 100), 10, '#7be0ff');
+
+  if (S.boss) {
+    const B = S.boss;
+    box(30, 114, W - 60, 26, '#2a1420');
+    box(32, 116, (W - 64) * Math.max(0, B.hp / B.max), 22, B.rage ? '#ff7a1a' : '#e5484d');
+    text(S.def.boss.name + '  ' + Math.ceil(Math.max(0, B.hp)) + ' / ' + B.max, W / 2, 128, 20);
+  } else {
+    box(W / 2 - 100, 110, 200, 28, 'rgba(16,32,44,.82)');
+    text('ボスまで ' + Math.max(0, Math.ceil(S.def.bossTime - S.t)) + 'びょう', W / 2, 124, 20, '#cfe8ff');
+  }
+  if (S.msg) text(S.msg.text, W / 2, 230, S.msg.text.length > 14 ? 30 : 36, '#fff27a');
+  if (S.joinT > 0 && ready(faceImg(S.joined))) {
+    sprite(faceImg(S.joined), W / 2, 450, 190);
+    text(FAMILY[S.joined].skill, W / 2, 478, 24, FAMILY[S.joined].color);
+  }
+}
+
+function panel() { box(0, 0, W, H, 'rgba(10,20,30,.72)'); }
+
+function drawTitle(time) {
+  drawBg(); panel();
+  text('にんじゃ けんと', W / 2, 130, 48, '#ff8a70');
+  text('ぶんしん大橋', W / 2, 200, 66, '#ffd94d');
+  if (ready(IMG.hero)) sprite(IMG.hero, W / 2, 640, 380);
+  text('ゆびを 左右に すべらせて うごく', W / 2, 700, 27);
+  text('（パソコンは ← → キー）', W / 2, 740, 21, '#bcd');
+  text('青い板は 撃つほど 数字が ふえる!', W / 2, 778, 27, '#aee4ff');
+  text('タップで はじめる', W / 2, 860, 34 + Math.sin(time * 4) * 2, '#fff');
+  text('しさくばん ver ' + VERSION, 14, H - 20, 16, '#9ab', 'left');
+}
+
+// ボタンの 場所（描画と タップ判定で 同じものを 使う）
+const STAGE_BTN = i => ({ x: 50, y: 160 + i * 104, w: 440, h: 88 });
+const RESULT_BTN = { main: { x: 90, y: 790, w: 360, h: 66 }, back: { x: 90, y: 870, w: 360, h: 60 } };
+const inside = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+function drawSelect(prog, cursor) {
+  drawBg(); panel();
+  text('どの はしを まもる?', W / 2, 110, 38, '#ffd94d');
+  STAGES.forEach((st, i) => {
+    const r = STAGE_BTN(i), open = i < prog.unlocked;
+    frameBox(r.x, r.y, r.w, r.h, open ? 'rgba(40,110,200,.9)' : 'rgba(70,75,85,.9)', i === cursor ? '#fff27a' : '#fff');
+    text((i + 1) + 'めん　' + st.name, r.x + 20, r.y + 30, 27, open ? '#fff' : '#aaa', 'left');
+    if (open) {
+      text('★'.repeat(prog.stars[i]) + '☆'.repeat(3 - prog.stars[i]), r.x + 20, r.y + 64, 26, '#ffd94d', 'left');
+      if (i === 0) text('かんたん', r.x + r.w - 20, r.y + 64, 20, '#aee4ff', 'right');
+    } else text('まえの めんを クリアすると ひらく', r.x + 20, r.y + 64, 19, '#bbb', 'left');
+  });
+  text('なかま', W / 2, 710, 28, '#aee4ff');
+  FAMILY_IDS.forEach((id, i) => {
+    const x = 90 + i * 120, got = prog.family.indexOf(id) >= 0;
+    if (got && ready(faceImg(id))) sprite(faceImg(id), x, 870, 130);
+    else text('?', x, 805, 66, '#667');
+    text(got ? FAMILY[id].name : '???', x, 894, 22, got ? FAMILY[id].color : '#778');
+  });
+  text('きんの たからばこ（レア）で なかまが ふえる', W / 2, 934, 19, '#cfe8ff');
+}
+
+function drawResult(S) {
+  panel();
+  const last = S.stage === STAGES.length;
+  if (S.mode === 'win') {
+    text(last ? 'ぜんぶの はしを まもった!' : 'はしを まもった!', W / 2, 240, last ? 38 : 54, '#ffd94d');
+    text('★'.repeat(S.stars) + '☆'.repeat(3 - S.stars), W / 2, 330, 70, '#ffd94d');
+    text('のこった ぶんしん ' + S.clones + 'にん', W / 2, 400, 24, '#aee4ff');
+    text('「よゆうだったし!」', W / 2, 450, 32);
+    if (ready(IMG.hero)) sprite(IMG.hero, W / 2, 770, 290);
+  } else {
+    text('まけちゃった…', W / 2, 340, 52, '#ff9a9a');
+    text(S.reason, W / 2, 430, 28);
+    text('青い板を 撃つと つよくなるよ', W / 2, 500, 24, '#aee4ff');
+  }
+  const m = RESULT_BTN.main, b = RESULT_BTN.back;
+  frameBox(m.x, m.y, m.w, m.h, 'rgba(40,130,240,.95)');
+  text(S.mode === 'win' && !last ? 'つぎの めんへ' : 'もういちど', W / 2, m.y + m.h / 2, 32);
+  frameBox(b.x, b.y, b.w, b.h, 'rgba(70,85,105,.95)');
+  text('はしを えらぶ', W / 2, b.y + b.h / 2, 26);
+}
+
+/* ================= おと ================= */
+let AC = null, muted = false, bgmAt = 0, bgmStep = 0;
+const lastSe = {};
+function tone(freq, dur, type, vol, when, slide) {
+  if (!AC || muted) return;
+  const t = when || AC.currentTime;
+  const o = AC.createOscillator(), a = AC.createGain();
+  o.type = type || 'square';
+  o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  a.gain.setValueAtTime(vol, t);
+  a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(a); a.connect(AC.destination);
+  o.start(t); o.stop(t + dur);
+}
+let upPitch = 0, upAt = 0;
+function se(name) {
+  if (!AC) return;
+  const now = AC.currentTime;
+  if (lastSe[name] && now - lastSe[name] < (name === 'up' ? 0.05 : 0.08)) return;
+  lastSe[name] = now;
+  if (name === 'shot') tone(900, 0.04, 'square', 0.012, 0, 500);
+  else if (name === 'up') {   // 板の 数字が 上がるほど 音も 高くなる
+    upPitch = now - upAt < 0.5 ? Math.min(24, upPitch + 1) : 0; upAt = now;
+    tone(500 * Math.pow(2, upPitch / 18), 0.07, 'square', 0.04);
+  }
+  else if (name === 'max') [784, 1046, 1318].forEach((f, i) => tone(f, 0.12, 'square', 0.07, now + i * 0.06));
+  else if (name === 'ko') tone(300, 0.08, 'square', 0.05, 0, 120);
+  else if (name === 'gate') { tone(520, 0.08, 'square', 0.07); tone(780, 0.14, 'square', 0.07, now + 0.08); }
+  else if (name === 'item') [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.1, 'square', 0.07, now + i * 0.07));
+  else if (name === 'rare') [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.12, 'triangle', 0.1, now + i * 0.09));
+  else if (name === 'join') [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, 0.16, 'square', 0.08, now + i * 0.11));
+  else if (name === 'guard') tone(1200, 0.14, 'triangle', 0.1, 0, 900);
+  else if (name === 'bomb') tone(120, 0.3, 'sawtooth', 0.09, 0, 40);
+  else if (name === 'bolt') tone(1500, 0.12, 'sawtooth', 0.05, 0, 200);
+  else if (name === 'hit' || name === 'slam') tone(150, 0.18, 'sawtooth', 0.09, 0, 60);
+  else if (name === 'steal') tone(420, 0.15, 'triangle', 0.1, 0, 200);
+  else if (name === 'warn') { tone(880, 0.12, 'square', 0.06); tone(880, 0.12, 'square', 0.06, now + 0.2); }
+  else if (name === 'ult') tone(200, 0.6, 'sawtooth', 0.09, 0, 1400);
+  else if (name === 'boss') [196, 185, 175].forEach((f, i) => tone(f, 0.3, 'sawtooth', 0.08, now + i * 0.3));
+  else if (name === 'win') [523, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'square', 0.08, now + i * 0.12));
+  else if (name === 'lose') [392, 330, 262, 196].forEach((f, i) => tone(f, 0.25, 'triangle', 0.1, now + i * 0.18));
+}
+const MELODY = [440, 0, 523, 440, 659, 0, 587, 523, 440, 0, 392, 440, 523, 0, 392, 0];
+function bgm(S) {
+  if (!AC || muted || S.mode !== 'play') return;
+  if (bgmAt < AC.currentTime) bgmAt = AC.currentTime + 0.05;
+  while (bgmAt < AC.currentTime + 0.2) {
+    const f = MELODY[bgmStep % MELODY.length];
+    if (f) tone(f, 0.14, 'square', 0.022, bgmAt);
+    if (bgmStep % 4 === 0) tone(S.boss ? 98 : 110, 0.3, 'triangle', 0.07, bgmAt);
+    bgmStep++;
+    bgmAt += S.boss ? 0.14 : 0.17;
+  }
+}
+
+/* ================= 入力と ループ ================= */
+let PROG = newProgress(), touched = false, paused = false;
+let scene = 'title', cursor = 0, S = newState(1), target = null, keyL = false, keyR = false, last = 0, clock = 0, endAt = 0;
+
+function audioOn() {
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
+    if (AC && AC.state === 'suspended') AC.resume();
+  } catch (e) { AC = null; }
+}
+function toSelect() { scene = 'select'; cursor = PROG.unlocked - 1; target = null; }
+function start(stage) {
+  audioOn();
+  // 家族の たからばこは レア。前に 出なかった／取れなかったら つぎは かならず 出る
+  const gold = stage >= 2 && (PROG.gold || Math.random() < 0.5);
+  S = newState((Date.now() & 0x7fffffff) || 1, { stage, family: PROG.family, gold });
+  if (stage >= 2) PROG.gold = !gold;
+  target = null; scene = 'play'; touched = true;
+}
+function onEvent(e) {
+  if (e === 'join') { PROG.family = S.family.slice(); touched = true; }
+  if (e === 'win') {
+    PROG.stars[S.stage - 1] = Math.max(PROG.stars[S.stage - 1], S.stars);
+    PROG.unlocked = Math.max(PROG.unlocked, Math.min(STAGES.length, S.stage + 1));
+  }
+  if ((e === 'win' || e === 'lose') && S.gold && !S.joined) PROG.gold = true;
+  se(e);
+}
+function resultMain() {
+  if (S.mode === 'win' && S.stage < STAGES.length) start(S.stage + 1);
+  else start(S.stage);
+}
+function toCanvas(ev) {
+  const r = canvas.getBoundingClientRect();
+  return [(ev.clientX - r.left) * (W / r.width), (ev.clientY - r.top) * (H / r.height)];
+}
+canvas.addEventListener('pointerdown', ev => {
+  ev.preventDefault();
+  if (paused) return;
+  const [x, y] = toCanvas(ev);
+  if (scene === 'title') { audioOn(); toSelect(); return; }
+  if (scene === 'select') {
+    for (let i = 0; i < PROG.unlocked; i++) if (inside(STAGE_BTN(i), x, y)) start(i + 1);
+    return;
+  }
+  if (S.mode !== 'play') {
+    if (clock - endAt < 0.8) return;
+    if (inside(RESULT_BTN.main, x, y)) resultMain();
+    else if (inside(RESULT_BTN.back, x, y)) toSelect();
+    return;
+  }
+  target = x;
+});
+canvas.addEventListener('pointermove', ev => {
+  if (scene === 'play' && !paused && (ev.pointerType !== 'mouse' || ev.buttons)) target = toCanvas(ev)[0];
+});
+window.addEventListener('keydown', ev => {
+  if (paused) return;
+  const ok = ev.key === 'Enter' || ev.key === ' ';
+  if (ev.key === 'm') muted = !muted;
+  else if (scene === 'title') { if (ok) { audioOn(); toSelect(); } }
+  else if (scene === 'select') {
+    if (ev.key === 'ArrowUp') cursor = (cursor + PROG.unlocked - 1) % PROG.unlocked;
+    else if (ev.key === 'ArrowDown') cursor = (cursor + 1) % PROG.unlocked;
+    else if (ok) start(cursor + 1);
+  } else if (ev.key === 'ArrowLeft') { keyL = true; target = null; }
+  else if (ev.key === 'ArrowRight') { keyR = true; target = null; }
+  else if (ev.key === 'Escape') toSelect();
+  else if (ok && S.mode !== 'play' && clock - endAt > 0.8) resultMain();
+});
+window.addEventListener('keyup', ev => {
+  if (ev.key === 'ArrowLeft') keyL = false;
+  else if (ev.key === 'ArrowRight') keyR = false;
+});
+
+function fit() {
+  const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  canvas.style.width = Math.floor(W * s) + 'px';
+  canvas.style.height = Math.floor(H * s) + 'px';
+}
+window.addEventListener('resize', fit);
+fit();
+
+function frame(ms) {
+  const dt = Math.min(0.033, last ? (ms - last) / 1000 : 0.016);
+  last = ms; clock += dt;
+  if (scene === 'title') drawTitle(clock);
+  else if (scene === 'select') drawSelect(PROG, cursor);
+  else {
+    const was = S.mode;
+    if (!paused) step(S, dt, { target, dir: (keyR ? 1 : 0) - (keyL ? 1 : 0) });
+    for (const e of S.events) onEvent(e);
+    S.events.length = 0;
+    if (was === 'play' && S.mode !== 'play') endAt = clock;
+    if (!paused) bgm(S);
+    draw(S, clock);
+    if (S.mode !== 'play') drawResult(S);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+if (typeof HGSave !== 'undefined') {
+  const restore = d => { PROG = HGSave.clone(d); touched = true; keyL = keyR = false; toSelect(); };
+  HGSave.mount('kento-bridge', {
+    validate: validProgress,
+    note: 'クリアした めん・ほし・なかまを じどうで ほぞんします。',
+    progress(d) { PROG = d; touched = true; },
+    capture(old) { return touched ? HGSave.clone(PROG) : old; },
+    restore,
+    pause() { paused = true; },
+    unpause() { paused = false; keyL = keyR = false; target = null; },
+  });
+}
+</script>
+<!-- HOME_BUTTON -->
+<style>
+  #homeBtn{
+    position:fixed; top:env(safe-area-inset-top,8px); left:8px; z-index:99999;
+    display:flex; align-items:center; gap:6px;
+    padding:8px 14px; border-radius:999px;
+    background:rgba(20,10,35,.72); color:#ffd94d;
+    font-family:'DotGothic16','Hiragino Maru Gothic ProN',sans-serif;
+    font-size:15px; line-height:1; text-decoration:none;
+    border:2px solid rgba(255,217,77,.6);
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+    opacity:.45; transition:opacity .15s;
+  }
+  #homeBtn:hover,#homeBtn:active{opacity:1;}
+</style>
+<a id="homeBtn" href="../../index.html">&#8962; ゲームセンター</a>
+
+</body>
+</html>
