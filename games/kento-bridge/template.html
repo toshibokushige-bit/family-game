@@ -15,7 +15,7 @@
 <script>
 __AUTOSAVE__
 'use strict';
-const VERSION = '0.2';
+const VERSION = '0.3';
 const ART = __ART__;
 
 const W = 540, H = 960;
@@ -58,7 +58,7 @@ const FAMILY_IDS = Object.keys(FAMILY);
 const STAGES = [
   {
     name: 'おうちの まえの はし', bg: 'bridge', candy: 15, start: 6, hpMul: 1,
-    boss: { hp: 5000, speed: 13, atk: 5.5, warn: 1.7, add: 7, addN: 4, sprite: 'boss', name: 'どろぼう大将' },
+    boss: { hp: 41000, speed: 13, atk: 5.5, warn: 1.7, add: 7, addN: 4, sprite: 'boss', name: 'どろぼう大将' },
     bossTime: 50, stars: [20, 50],
     script: [
       [1.5, 'mice', 5],
@@ -77,7 +77,7 @@ const STAGES = [
   },
   {
     name: 'こうえんの はし', bg: 'bridge2', candy: 12, start: 5, hpMul: 1.6,
-    boss: { hp: 24000, speed: 15, atk: 4.6, warn: 1.4, add: 6, addN: 8, sprite: 'boss', name: 'どろぼう大将' },
+    boss: { hp: 43000, speed: 15, atk: 4.6, warn: 1.4, add: 6, addN: 8, sprite: 'boss', name: 'どろぼう大将' },
     bossTime: 56, stars: [50, 120],
     script: [
       [1.5, 'mice', 8],
@@ -100,7 +100,7 @@ const STAGES = [
   },
   {
     name: '夕やけの 大橋', bg: 'bridge3', candy: 12, start: 5, hpMul: 2.4,
-    boss: { hp: 36000, speed: 16, atk: 4.2, warn: 1.3, add: 5.5, addN: 10, sprite: 'boss', name: 'どろぼう大将' },
+    boss: { hp: 84000, speed: 16, atk: 4.2, warn: 1.3, add: 5.5, addN: 10, sprite: 'boss', name: 'どろぼう大将' },
     bossTime: 60, stars: [80, 180],
     script: [
       [1.5, 'mice', 10],
@@ -124,7 +124,7 @@ const STAGES = [
   },
   {
     name: 'よるの 大橋', bg: 'bridge4', candy: 12, start: 5, hpMul: 3.4,
-    boss: { hp: 75000, speed: 17, atk: 3.8, warn: 1.2, add: 5, addN: 12, sprite: 'boss', name: 'どろぼう大将' },
+    boss: { hp: 112000, speed: 17, atk: 3.8, warn: 1.2, add: 5, addN: 12, sprite: 'boss', name: 'どろぼう大将' },
     bossTime: 64, stars: [120, 260],
     script: [
       [1.5, 'mice', 12],
@@ -150,7 +150,7 @@ const STAGES = [
   },
   {
     name: 'どろぼう城の はし', bg: 'bridge5', candy: 12, start: 5, hpMul: 4.4,
-    boss: { hp: 130000, speed: 15, atk: 3.8, warn: 1.2, add: 5, addN: 14, sprite: 'king', name: 'どろぼう大王', rage: true },
+    boss: { hp: 220000, speed: 15, atk: 3.8, warn: 1.2, add: 5, addN: 14, sprite: 'king', name: 'どろぼう大王', rage: true },
     bossTime: 68, stars: [180, 380],
     script: [
       [1.5, 'mice', 14],
@@ -189,7 +189,7 @@ function newState(seed, opt = {}) {
     bombCd: 2.5, boltCd: 1.5, shield: 0,
     bullets: [], enemies: [], gates: [], crates: [], queue: [],
     boss: null, warns: [], ult: 0, ultFx: 0, inv: 0,
-    fx: [], msg: null, events: [], reason: '', stars: 0,
+    fx: [], vis: [], msg: null, events: [], reason: '', stars: 0,
   };
 }
 
@@ -203,6 +203,8 @@ const has = (S, id) => S.family.indexOf(id) >= 0;
 const slow = S => has(S, 'nozomi') ? 0.72 : 1;
 const power = S => (1 + S.clones) * (1 + S.pow / 100);
 const emit = (S, e) => { S.events.push(e); };
+// 見た目だけの おしらせ。ゲームの 計算には つかわない
+const vis = (S, o) => { if (S.vis.length < 200) S.vis.push(o); };
 const say = (S, text, sec) => { S.msg = { text, t: sec || 1.4 }; };
 const pop = (S, x, y, text, color, size) => { S.fx.push({ kind: 'text', x, y, text, color: color || '#fff', size: size || 26, t: 0.8 }); };
 const puff = (S, x, y, r, color) => { S.fx.push({ kind: 'puff', x, y, r, color: color || '#fff', t: 0.3 }); };
@@ -260,6 +262,7 @@ function damageSquad(S, n) {
   if (has(S, 'erika') && S.shield <= 0) {
     S.shield = 6; S.inv = 0.5;
     pop(S, S.px, PY - 130, 'えりかが ふせいだ!', FAMILY.erika.color, 24);
+    vis(S, { k: 'guard' });
     emit(S, 'guard');
     return;
   }
@@ -272,6 +275,7 @@ function damageSquad(S, n) {
     S.inv = 1;
     pop(S, S.px, PY - 110, 'いたっ!', '#ff8a80');
   }
+  vis(S, { k: 'hurt' });
   emit(S, 'hit');
   if (S.hp <= 0) lose(S, 'けんとが やられた…');
 }
@@ -284,6 +288,7 @@ function win(S) {
   S.mode = 'win';
   const [two, three] = S.def.stars;
   S.stars = S.clones >= three ? 3 : S.clones >= two ? 2 : 1;
+  vis(S, { k: 'win' });
   emit(S, 'win');
 }
 
@@ -314,17 +319,19 @@ function chargeBoard(S, side, x, y) {
     side.n = Math.min(side.max, side.n + B.inc);
     side.pulse = 0.14;
     emit(S, 'up');
-    if (side.n >= side.max) { pop(S, x, y - 40, 'MAX!', '#fff27a', 34); emit(S, 'max'); }
+    if (side.n >= side.max) { pop(S, x, y - 40, 'MAX!', '#fff27a', 34); vis(S, { k: 'max', x, y }); emit(S, 'max'); }
   }
 }
 
 function openCrate(S, c) {
+  vis(S, { k: 'break', x: c.x, y: c.y, gold: c.kind === 'gold' });
   if (c.item === 'family') {
     const rest = FAMILY_IDS.filter(id => !has(S, id));
     if (rest.length) {
       const id = rest[Math.floor(rnd(S) * rest.length)];
       S.family.push(id); S.joined = id; S.joinT = 2.6;
       say(S, FAMILY[id].name + 'が なかまに なった!', 2.6);
+      vis(S, { k: 'join', id });
       emit(S, 'join');
     } else {
       addClones(S, 60);
@@ -336,12 +343,15 @@ function openCrate(S, c) {
   if (c.item === 'fast') {
     S.rate = Math.min(120, S.rate + 30);
     say(S, 'はやうち ゲット!');
+    vis(S, { k: 'level', title: 'れんしゃ アップ!' });
   } else if (S.weapon === c.item) {
     S.wlv = Math.min(3, S.wlv + 1);
-    say(S, WEAPON[c.item].name + ' レベル ' + S.wlv + '!');
+    say(S, WEAPON[c.item].name + ' Lv' + S.wlv);
+    vis(S, { k: 'level', title: 'レベル アップ!' });
   } else {
     S.weapon = c.item;
-    say(S, WEAPON[c.item].name + 'に ぶきチェンジ!');
+    say(S, WEAPON[c.item].name + 'を てにいれた!');
+    vis(S, { k: 'level', title: 'ぶき チェンジ!' });
   }
   emit(S, 'item');
 }
@@ -349,7 +359,7 @@ function openCrate(S, c) {
 function hurtBoss(S, dmg) {
   const B = S.boss;
   if (!B) return;
-  B.hp -= dmg; B.hurt = 0.08;
+  B.hp -= dmg; B.hurt = 0.08; B.acc = (B.acc || 0) + dmg;
   S.ult += (dmg / B.max) * 420;
 }
 
@@ -358,7 +368,7 @@ function blast(S, x, y, r, dmg, skip) {
   puff(S, x, y, r, '#ffb347');
   for (const e of S.enemies) {
     if (e === skip || e.hp <= 0) continue;
-    if (Math.hypot(e.x - x, e.y - y) < r + ENEMY[e.type].r * 0.5) e.hp -= dmg;
+    if (Math.hypot(e.x - x, e.y - y) < r + ENEMY[e.type].r * 0.5) { e.hp -= dmg; e.flash = 0.07; e.acc = (e.acc || 0) + dmg; }
   }
 }
 
@@ -372,7 +382,7 @@ function hitBullet(S, b) {
   }
   for (const c of S.crates) {
     if (c.hp <= 0 || Math.abs(b.x - c.x) > 46 || Math.abs(b.y - c.y) > 40) continue;
-    c.hp -= b.dmg; b.pierce = 0;
+    c.hp -= b.dmg; b.pierce = 0; c.flash = 0.06;
     if (c.hp <= 0) openCrate(S, c);
     return;
   }
@@ -381,7 +391,7 @@ function hitBullet(S, b) {
     if (e.hp <= 0 || b.hit.indexOf(e) >= 0) continue;
     const r = ENEMY[e.type].r;
     if (Math.abs(b.x - e.x) > r + extra || Math.abs(b.y - e.y) > r) continue;
-    e.hp -= b.dmg; b.hit.push(e); b.pierce -= 1;
+    e.hp -= b.dmg; b.hit.push(e); b.pierce -= 1; e.flash = 0.07; e.acc = (e.acc || 0) + b.dmg;
     if (b.weapon === 'fire') blast(S, e.x, e.y, 70, b.dmg * 0.8, e);
     if (b.pierce <= 0) return;
   }
@@ -400,6 +410,7 @@ function ultimate(S) {
   for (const e of S.enemies) e.hp -= dmg;
   if (S.boss) S.boss.hp -= S.boss.max * 0.06;
   S.warns = [];
+  vis(S, { k: 'ult' });
   emit(S, 'ult');
 }
 
@@ -415,6 +426,7 @@ function familySkills(S, dt) {
       const dmg = 30 + power(S) * 2.5;
       blast(S, tgt.x, tgt.y, 130, dmg);
       if (S.boss && Math.hypot(S.boss.x - tgt.x, S.boss.y - tgt.y) < 180) hurtBoss(S, dmg);
+      vis(S, { k: 'bomb', x: tgt.x, y: tgt.y });
       emit(S, 'bomb');
     }
   }
@@ -488,11 +500,13 @@ function step(S, dt, input) {
         else addClones(S, side.n);
         const d = S.clones - before;
         pop(S, S.px, PY - 120, (d >= 0 ? '+' : '') + d, d >= 0 ? '#9ef5a0' : '#ff8a80', Math.min(64, 28 + Math.abs(d) / 3));
+        vis(S, { k: 'gate', x: S.px < W / 2 ? 163 : 377, y: g.y, d });
         emit(S, d >= 0 ? 'gate' : 'hit');
       } else {
         if (side.k === 'pow') S.pow = Math.min(400, S.pow + side.n);
         else S.rate = Math.min(120, S.rate + side.n);
         pop(S, S.px, PY - 120, BOARD[side.k].name + ' +' + side.n + '%', '#ffd94d', 32);
+        vis(S, { k: 'level', title: BOARD[side.k].name + ' アップ!' });
         emit(S, 'gate');
       }
     }
@@ -517,13 +531,14 @@ function step(S, dt, input) {
     } else if (e.y >= LINE) {
       e.gone = true; S.candy = Math.max(0, S.candy - d.steal);
       pop(S, e.x, LINE - 20, 'おかし -' + d.steal, '#ffd94d');
+      vis(S, { k: 'steal', x: e.x });
       emit(S, 'steal');
       if (S.candy <= 0) lose(S, 'おかしを ぜんぶ とられた…');
     }
   }
   let kills = 0;
   S.enemies = S.enemies.filter(e => {
-    if (e.hp <= 0) { kills++; puff(S, e.x, e.y, 26); return false; }
+    if (e.hp <= 0) { kills++; puff(S, e.x, e.y, 26); vis(S, { k: 'die', x: e.x, y: e.y, type: e.type, dmg: e.acc || 0 }); return false; }
     return !e.gone;
   });
   if (kills) { S.ult += kills * 1.1; emit(S, 'ko'); }
@@ -535,6 +550,7 @@ function step(S, dt, input) {
     if (B.y < 130) B.y += 130 * dt;                // とうじょう
     else B.y += d.speed * dt * slow(S);            // じわじわ 前へ
     B.x = W / 2 + Math.sin(S.t * 0.7) * 100;
+    if (!B.landed && B.y >= 130) { B.landed = true; vis(S, { k: 'land', x: B.x }); }
     if (d.rage && !B.rage && B.hp < B.max / 2) {
       B.rage = true; say(S, d.name + 'が おこった!', 1.8); emit(S, 'boss');
     }
@@ -554,6 +570,7 @@ function step(S, dt, input) {
     if (w.t <= 0) {
       if (Math.abs(S.px - w.x) < w.w / 2) damageSquad(S, Math.max(4, Math.ceil(S.clones * 0.25)));
       puff(S, w.x, PY - 30, 80);
+      vis(S, { k: 'slam', x: w.x });
       emit(S, 'slam');
     }
   }
@@ -575,6 +592,158 @@ function validProgress(d) {
     && new Set(d.family).size === d.family.length && typeof d.gold === 'boolean';
 }
 
+/* ================= 演出（見た目だけ。ゲームの 計算は 変えない） ================= */
+const J = {};
+function resetJuice(S) {
+  Object.assign(J, {
+    stop: 0, stopCd: 0, shake: 0, ox: 0, oy: 0,
+    parts: [], nums: [], ghosts: [], orbs: [], joiners: [], trail: [],
+    combo: 0, comboT: 0, comboPop: 0, best: 0, banner: null, pillar: 0, red: 0, blink: 0,
+    squash: 0, countPop: 0, gaugePop: 0, hpShow: 1, hpWait: 0, hpLast: 1, winT: 0, winBoom: 0, dustT: 0,
+    numCd: 0, lean: 0, lastPx: S ? S.px : 270,
+  });
+}
+resetJuice();
+
+const rand = (a, b) => a + Math.random() * (b - a);
+// ヒットストップ: 当たった しゅんかんだけ 止める。続けては 止めない
+function hitStop(t) { if (J.stopCd <= 0) { J.stop = t; J.stopCd = t + 0.3; } }
+function shake(a) { J.shake = Math.max(J.shake, a); }
+function part(o) { if (J.parts.length < 320) J.parts.push(Object.assign({ vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'sq', max: o.t }, o)); }
+function burst(x, y, n, colors, speed, size, grav = 900, shape = 'sq') {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), v = rand(speed * 0.4, speed);
+    part({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.3, g: grav, t: rand(0.35, 0.7),
+      size: rand(size * 0.6, size), color: colors[i % colors.length], rot: rand(0, 6), vr: rand(-9, 9), shape });
+  }
+}
+function dust(x, y, n, spread) {
+  for (let i = 0; i < n; i++) part({ x: x + rand(-spread, spread), y: y + rand(-4, 4), vx: rand(-60, 60), vy: rand(-50, -10), t: rand(0.25, 0.45), size: rand(6, 13), color: 'rgba(235,225,205,.75)', shape: 'dust' });
+}
+function number(x, y, v, color, size) {
+  if (J.nums.length >= 26) return;
+  J.nums.push({ x: x + rand(-18, 18), y, vx: rand(-40, 40), vy: -rand(200, 280), t: 0.65, v: Math.round(v), color: color || '#fff', size: size || 22 });
+}
+function levelUp(title, color) { J.banner = { title, color: color || '#fff27a', t: 1.1 }; J.pillar = 0.8; }
+
+function consume(S) {
+  for (const v of S.vis) {
+    switch (v.k) {
+      case 'die': {
+        J.combo += 1; J.comboT = 1.3; J.comboPop = 0.14; J.best = Math.max(J.best, J.combo);
+        const big = v.type === 'bear';
+        // たおした 敵は 後ろへ ふっとぶ
+        if (J.ghosts.length < 36) J.ghosts.push({ type: v.type, x: v.x, y: v.y, vx: rand(-160, 160), vy: -rand(380, 560), rot: 0, vr: rand(-12, 12), t: 0.45 });
+        burst(v.x, v.y, big ? 18 : 5, ['#ff7aa8', '#ffd94d', '#7be0ff', '#fff'], big ? 340 : 220, big ? 12 : 8);
+        if (v.dmg >= 1) number(v.x, v.y - 30, v.dmg, big ? '#ffd94d' : '#fff', big ? 34 : 21);
+        if (J.orbs.length < 22) J.orbs.push({ x0: v.x, y0: v.y, x: v.x, y: v.y, p: 0, bend: rand(-90, 90) });
+        if (big) { hitStop(0.07); shake(7); }
+        break;
+      }
+      case 'break':
+        burst(v.x, v.y, 26, v.gold ? ['#ffd94d', '#fff27a', '#fff'] : ['#b9793f', '#8a5a30', '#d9a35e', '#ffd94d'], 460, 15);
+        hitStop(v.gold ? 0.11 : 0.07); shake(v.gold ? 10 : 6); dust(v.x, v.y + 40, 8, 40);
+        break;
+      case 'hurt':
+        J.red = 0.35; J.blink = 0.6; J.squash = -0.2; J.combo = 0; shake(8); hitStop(0.05);
+        burst(S.px, PY - 40, 10, ['#ff8a80', '#fff'], 260, 9);
+        break;
+      case 'guard': burst(S.px, PY - 46, 16, ['#8fc4ff', '#fff'], 300, 10, 200, 'star'); shake(4); break;
+      case 'bomb': burst(v.x, v.y, 26, ['#ffb347', '#ff6b3d', '#fff27a'], 480, 16, 500); dust(v.x, v.y, 10, 60); shake(8); hitStop(0.05); break;
+      case 'slam': burst(v.x, PY - 20, 24, ['#ff6b6b', '#ffd94d', '#fff'], 460, 14); dust(v.x, PY, 14, 70); shake(12); break;
+      case 'ult': shake(11); hitStop(0.12); J.pillar = 0.8; burst(S.px, PY - 60, 34, ['#fff', '#7be0ff', '#fff27a'], 560, 13, 200, 'star'); break;
+      case 'land': dust(v.x, 215, 24, 120); shake(13); break;
+      case 'max': burst(v.x, v.y, 20, ['#fff27a', '#fff', '#ff9ec7'], 360, 11, 500, 'star'); shake(3); break;
+      case 'level': levelUp(v.title); burst(S.px, PY - 40, 18, ['#fff27a', '#fff'], 300, 10, 100, 'star'); break;
+      case 'join': J.pillar = 0.9; burst(S.px, PY - 40, 30, [FAMILY[v.id].color, '#fff', '#fff27a'], 420, 13, 200, 'star'); shake(5); break;
+      case 'gate':
+        if (v.d > 0) {
+          J.squash = 0.28;
+          // ふえた ぶんしんが 板から とんで くる
+          const n = Math.min(14, 3 + Math.floor(v.d / 6));
+          for (let i = 0; i < n; i++) J.joiners.push({ x0: v.x + rand(-90, 90), y0: v.y + rand(-30, 30), x: v.x, y: v.y, p: -i * 0.05, bend: rand(-110, 110) });
+          burst(S.px, PY - 50, 12 + Math.min(20, v.d / 4), ['#9ef5a0', '#fff', '#7be0ff'], 320, 10, 500);
+        } else { J.squash = -0.2; J.red = 0.25; burst(S.px, PY - 30, 16, ['#777', '#ff8a80'], 340, 11); }
+        break;
+      case 'steal': burst(v.x, LINE - 10, 8, ['#ff7aa8', '#ffd94d'], 200, 9); J.red = Math.max(J.red, 0.15); shake(3); break;
+      case 'win': J.stop = 0.18; shake(16); break;
+    }
+  }
+  S.vis.length = 0;
+}
+
+// 弓なりに 目的地へ すいこまれる
+function suck(o, tx, ty) {
+  const p = clamp(o.p, 0, 1), e = p * p;
+  o.x = o.x0 + (tx - o.x0) * e + Math.sin(p * Math.PI) * o.bend;
+  o.y = o.y0 + (ty - o.y0) * e;
+}
+const gaugeTip = S => 14 + (W - 28) * Math.min(1, S.ult / 100);
+
+function updateJuice(S, dt) {
+  consume(S);
+  if (S.mode === 'win') J.winT += dt;
+  // さいごの 一撃は スローモーション
+  const k = S.mode === 'win' && J.winT < 1.5 ? 0.3 : 1;
+  const d = dt * k;
+  if (S.mode === 'win' && J.winT < 1.45 && S.boss) {
+    J.winBoom -= dt;
+    if (J.winBoom <= 0) {
+      J.winBoom = 0.16;
+      burst(S.boss.x + rand(-90, 90), S.boss.y + rand(-90, 50), 16, ['#ffb347', '#fff27a', '#fff', '#ff7aa8'], 420, 15, 300, 'star');
+      shake(7);
+    }
+    if (J.winT > 1.1) burst(rand(40, W - 40), rand(130, 300), 10, ['#ff7aa8', '#ffd94d', '#7be0ff', '#9ef5a0'], 260, 12, 300);
+  }
+
+  J.shake = Math.max(0, J.shake - d * 40);
+  J.ox = J.shake ? rand(-J.shake, J.shake) : 0;
+  J.oy = J.shake ? rand(-J.shake, J.shake) * 0.6 : 0;
+  for (const key of ['red', 'blink', 'comboPop', 'countPop', 'gaugePop', 'pillar']) J[key] = Math.max(0, J[key] - d);
+  J.squash *= Math.pow(0.001, d);
+  if (J.comboT > 0 && (J.comboT -= d) <= 0) J.combo = 0;
+  if (J.banner && (J.banner.t -= d) <= 0) J.banner = null;
+
+  for (const q of J.parts) { q.t -= d; q.x += q.vx * d; q.y += q.vy * d; q.vy += q.g * d; q.rot += q.vr * d; }
+  J.parts = J.parts.filter(q => q.t > 0);
+  for (const n of J.nums) { n.t -= d; n.x += n.vx * d; n.y += n.vy * d; n.vy += 700 * d; }
+  J.nums = J.nums.filter(n => n.t > 0);
+  for (const o of J.ghosts) { o.t -= d; o.x += o.vx * d; o.y += o.vy * d; o.vy += 900 * d; o.rot += o.vr * d; }
+  J.ghosts = J.ghosts.filter(o => o.t > 0);
+  for (const o of J.orbs) { o.p += d / 0.55; suck(o, gaugeTip(S), 93); if (o.p >= 1) J.gaugePop = 0.14; }
+  J.orbs = J.orbs.filter(o => o.p < 1);
+  for (const o of J.joiners) { o.p += d / 0.45; suck(o, S.px, PY - 40); if (o.p >= 1) J.countPop = 0.18; }
+  J.joiners = J.joiners.filter(o => o.p < 1);
+
+  // 残像と 土けむり
+  const vx = d > 0 ? (S.px - J.lastPx) / d : 0;
+  if (d > 0) J.lastPx = S.px;
+  J.lean = clamp(vx / 520, -1, 1);
+  if (Math.abs(vx) > 260 && S.mode === 'play') J.trail.push({ x: S.px, t: 0.18 });
+  for (const t of J.trail) t.t -= d;
+  J.trail = J.trail.filter(t => t.t > 0).slice(-8);
+  if (S.mode === 'play' && (J.dustT -= d) <= 0) {
+    J.dustT = Math.abs(vx) > 100 ? 0.05 : 0.22;
+    dust(S.px - J.lean * 24, PY, Math.abs(vx) > 100 ? 3 : 1, 16);
+  }
+
+  // かたい 敵と ボスは ダメージの 数字を まとめて だす
+  if ((J.numCd -= d) <= 0) {
+    J.numCd = 0.22;
+    for (const e of S.enemies) if (e.type === 'bear' && e.acc >= 1) { number(e.x, e.y - 50, e.acc, '#fff', 24); e.acc = 0; }
+    const B = S.boss;
+    if (B && B.acc >= 1) { number(B.x + rand(-60, 60), B.y - 20, B.acc, '#ffd94d', Math.min(40, 22 + B.acc / B.max * 900)); B.acc = 0; }
+  }
+
+  // HPバーの かげは 少し おくれて ちぢむ
+  if (S.boss) {
+    const now = clamp(S.boss.hp / S.boss.max, 0, 1);
+    if (now < J.hpLast - 0.02) J.hpWait = 0.35;   // 大きく へったら 一度 止まる
+    J.hpLast = now;
+    if ((J.hpWait -= d) <= 0) J.hpShow = Math.max(now, J.hpShow - Math.max(0.04, (J.hpShow - now) * 2.5) * d);
+  }
+}
+
 /* ================= 描画 ================= */
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d');
@@ -583,12 +752,32 @@ for (const k in ART) { IMG[k] = new Image(); IMG[k].src = ART[k]; }
 const ready = img => img && img.width;
 
 // 足もと(x,y)を 基準に、高さ h で えがく
-function sprite(img, x, y, h, alpha) {
+// sx, sy は つぶれと 伸び（足もとを そろえる）
+function sprite(img, x, y, h, alpha, sx = 1, sy = 1) {
   if (!ready(img)) return;
   const w = h * img.width / img.height;
   if (alpha != null) g.globalAlpha = alpha;
-  g.drawImage(img, x - w / 2, y - h, w, h);
+  g.drawImage(img, x - w * sx / 2, y - h * sy, w * sx, h * sy);
   g.globalAlpha = 1;
+}
+// ヒットフラッシュ用の まっ白な 絵
+const WHITE = new Map();
+function white(img) {
+  if (!ready(img) || typeof document.createElement !== 'function') return null;
+  let c = WHITE.get(img);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    WHITE.set(img, c);
+  }
+  return c;
+}
+function hitSprite(img, x, y, h, flash, sx = 1, sy = 1) {
+  if (flash > 0) { sx *= 1.14; sy *= 0.87; }
+  sprite(img, x, y, h, null, sx, sy);
+  if (flash > 0) sprite(white(img), x, y, h, 0.8, sx, sy);
 }
 function text(str, x, y, size, color, align) {
   g.font = '900 ' + size + 'px "Hiragino Maru Gothic ProN","Yu Gothic",sans-serif';
@@ -610,9 +799,10 @@ function frameBox(x, y, w, h, fill, line) {
 const TINT = { bridge2: 'rgba(120,220,140,.18)', bridge3: 'rgba(255,120,40,.24)', bridge4: 'rgba(20,30,90,.45)', bridge5: 'rgba(90,30,110,.38)' };
 function drawBg(key) {
   const img = IMG[key || 'bridge'];
-  if (ready(img)) { g.drawImage(img, 0, 0, W, H); return; }
-  if (ready(IMG.bridge)) g.drawImage(IMG.bridge, 0, 0, W, H);
-  else box(0, 0, W, H, '#8a6a4a');
+  // ゆれても はしが 見えるように 少し 大きく かく
+  if (ready(img)) { g.drawImage(img, -16, -16, W + 32, H + 32); return; }
+  if (ready(IMG.bridge)) g.drawImage(IMG.bridge, -16, -16, W + 32, H + 32);
+  else box(-16, -16, W + 32, H + 32, '#8a6a4a');
   if (TINT[key]) box(0, 0, W, H, TINT[key]);
 }
 
@@ -646,13 +836,22 @@ function drawSquad(S, time) {
     else text(FAMILY[id].name, x, y - 30, 18, FAMILY[id].color);
   });
 
-  const blink = S.inv > 0 && Math.floor(time * 16) % 2;
-  if (!blink) sprite(frame(0), S.px, PY, 96);
+  // 残像
+  for (const t of J.trail) sprite(frame(0), t.x, PY, 96, t.t * 2);
+  // ひっさつが たまって くると オーラ
+  if (S.ult >= 70) {
+    g.strokeStyle = 'rgba(255,242,122,' + (0.35 + 0.35 * Math.sin(time * 18)).toFixed(2) + ')';
+    g.lineWidth = 4 + (S.ult - 70) / 6;
+    g.beginPath(); g.ellipse(S.px, PY - 40, 40 + 4 * Math.sin(time * 11), 62, 0, 0, 7); g.stroke();
+  }
+  const blink = (S.inv > 0 || J.blink > 0) && Math.floor(time * 16) % 2;
+  const sy = 1 + 0.05 * Math.sin(time * 16) + J.squash;   // つぶれと 伸び
+  sprite(frame(0), S.px, PY, 96, blink ? 0.3 : null, 1 / sy, sy);
   if (has(S, 'erika') && S.shield <= 0) {
     g.strokeStyle = 'rgba(150,200,255,.85)'; g.lineWidth = 5;
     g.beginPath(); g.arc(S.px, PY - 46, 62, 0, 7); g.stroke();
   }
-  text(String(S.clones + 1) + 'にん', S.px, PY + 66, 24, '#aee4ff');
+  text(String(S.clones + 1) + 'にん', S.px, PY + 66, 24 + J.countPop * 90, J.countPop > 0 ? '#fff27a' : '#aee4ff');
 }
 
 function boardStyle(s) {
@@ -686,12 +885,12 @@ function drawCrate(c, time) {
   if (c.kind === 'gold') {
     g.fillStyle = 'rgba(255,225,80,' + (0.35 + 0.2 * Math.sin(time * 9)).toFixed(2) + ')';
     g.beginPath(); g.arc(c.x, c.y, 66, 0, 7); g.fill();
-    if (ready(IMG.chest)) sprite(IMG.chest, c.x, c.y + 44, 96);
+    if (ready(IMG.chest)) hitSprite(IMG.chest, c.x, c.y + 44, 96, c.flash);
     else box(c.x - 40, c.y - 30, 80, 60, '#d9a520');
     text('かぞく レア!', c.x, c.y - 62, 22, '#fff27a');
   } else {
     const img = c.kind === 'barrel' ? IMG.barrel : IMG.chest;
-    if (ready(img)) sprite(img, c.x, c.y + 44, 92);
+    if (ready(img)) hitSprite(img, c.x, c.y + 44, 92, c.flash);
     else box(c.x - 40, c.y - 30, 80, 60, '#8a5a30');
     const name = c.item === 'fast' ? 'はやうち' : WEAPON[c.item].name;
     const icon = c.item === 'big' ? IMG.shuriken : c.item === 'wind' ? IMG.wind : c.item === 'fire' ? IMG.fire : null;
@@ -716,10 +915,81 @@ function drawBullet(b, time, scale) {
 function drawBoss(S) {
   const B = S.boss, d = S.def.boss;
   const img = ready(IMG[d.sprite]) ? IMG[d.sprite] : IMG.boss;
-  sprite(img, B.x, B.y + 80, d.sprite === 'king' ? 260 : 230, B.hurt > 0 ? 0.65 : 1);
+  const h = d.sprite === 'king' ? 260 : 230;
+  if (S.mode === 'win') {          // やられた ボスは ふるえて ちぢんで きえる
+    const k = clamp(1 - (J.winT - 0.9) / 0.6, 0, 1);
+    if (k <= 0) return;
+    hitSprite(img, B.x + rand(-9, 9), B.y + 80, h * (0.4 + 0.6 * k), Math.floor(J.winT * 14) % 2, 1, 1);
+    return;
+  }
+  const sy = 1 + 0.03 * Math.sin(S.t * 6);
+  sprite(img, B.x, B.y + 80, h, null, 1 / sy, sy);
+  if (B.hurt > 0) sprite(white(img), B.x, B.y + 80, h, 0.45, 1 / sy, sy);
+}
+
+// どちらの 板を とおるか の 予測線
+function drawGuide(S) {
+  const gt = S.gates.filter(x => x.y > 40 && x.y < PY - 90).sort((a, b) => b.y - a.y)[0];
+  if (!gt || S.mode !== 'play') return;
+  const s = S.px < W / 2 ? gt.l : gt.r;
+  g.fillStyle = 'rgba(255,255,255,.85)';
+  for (let y = PY - 118; y > gt.y + 44; y -= 24) { g.beginPath(); g.arc(S.px, y, 4, 0, 7); g.fill(); }
+  const next = s.k === '+' ? clamp(S.clones + s.n, 0, MAX_CLONES) : s.k === 'x' ? Math.min(MAX_CLONES, Math.max(1, S.clones) * s.n) : null;
+  const label = next == null ? BOARD[s.k].name + ' +' + s.n + '%' : '→ ' + (next + 1) + 'にん';
+  text(label, S.px, PY - 134, 24, next != null && next < S.clones ? '#ff8a80' : '#9ef5a0');
+}
+
+function drawEnemy(e, i, time) {
+  const flip = Math.floor(time * 7 + i) % 2;
+  const sy = 1 + 0.07 * Math.sin(time * 14 + i * 2);
+  if (e.type === 'bear') hitSprite(IMG.bear, e.x, e.y + 46, 118, e.flash, 1 / sy, sy);
+  else if (e.type === 'crow') {
+    const img = flip ? IMG.crowB : IMG.crowA;
+    if (ready(img)) hitSprite(img, e.x, e.y + 34, 72, e.flash);
+    else { box(e.x - 20, e.y - 14, 40, 28, '#222'); text('カラス', e.x, e.y, 14); }
+  } else hitSprite(flip ? IMG.mouseB : IMG.mouseA, e.x, e.y + 28, 64, e.flash, 1 / sy, sy);
+}
+
+function drawJuiceWorld(S, time) {
+  for (const o of J.ghosts) {   // ふっとぶ 敵
+    const img = o.type === 'bear' ? IMG.bear : o.type === 'crow' ? IMG.crowA : IMG.mouseA;
+    const h = o.type === 'bear' ? 118 : o.type === 'crow' ? 72 : 64;
+    if (!ready(img)) continue;
+    g.save(); g.translate(o.x, o.y); g.rotate(o.rot);
+    sprite(img, 0, h / 2, h, Math.min(1, o.t * 3));
+    g.restore();
+  }
+  for (const q of J.parts) {
+    g.globalAlpha = Math.min(1, q.t / q.max * 1.6);
+    g.fillStyle = q.color;
+    if (q.shape === 'dust') { g.beginPath(); g.arc(q.x, q.y, q.size * (1.5 - q.t / q.max), 0, 7); g.fill(); }
+    else {
+      g.save(); g.translate(q.x, q.y); g.rotate(q.rot);
+      if (q.shape === 'star') { g.fillRect(-q.size, -q.size / 6, q.size * 2, q.size / 3); g.fillRect(-q.size / 6, -q.size, q.size / 3, q.size * 2); }
+      else g.fillRect(-q.size / 2, -q.size / 2, q.size, q.size);
+      g.restore();
+    }
+  }
+  g.globalAlpha = 1;
+  for (const o of J.joiners) if (o.p > 0) sprite(IMG.kentoA, o.x, o.y + 24, 46, 0.9);
+  for (const n of J.nums) {   // はねる ダメージ数字
+    g.globalAlpha = Math.min(1, n.t * 4);
+    text(String(n.v), n.x, n.y, n.size + Math.max(0, n.t - 0.5) * 90, n.color);
+  }
+  g.globalAlpha = 1;
+}
+
+function drawPillar(S) {
+  if (J.pillar <= 0) return;
+  const a = Math.min(1, J.pillar * 2);
+  box(S.px - 62, 130, 124, PY - 130, 'rgba(255,245,160,' + (0.16 * a).toFixed(2) + ')');
+  box(S.px - 36, 130, 72, PY - 130, 'rgba(255,250,200,' + (0.22 * a).toFixed(2) + ')');
+  box(S.px - 12, 130, 24, PY - 130, 'rgba(255,255,255,' + (0.3 * a).toFixed(2) + ')');
 }
 
 function draw(S, time) {
+  g.save();
+  g.translate(J.ox, J.oy);          // スクリーンシェイク
   drawBg(S.def.bg);
   g.fillStyle = 'rgba(255,217,77,.85)';
   for (let x = BL; x < BR; x += 34) g.fillRect(x, LINE, 22, 6);
@@ -732,21 +1002,17 @@ function draw(S, time) {
   for (const gt of S.gates) drawGate(gt, time);
   for (const c of S.crates) drawCrate(c, time);
   if (S.boss) drawBoss(S);
-  const list = S.enemies.slice().sort((a, b) => a.y - b.y);
-  list.forEach((e, i) => {
-    const flip = Math.floor(time * 7 + i) % 2;
-    if (e.type === 'bear') sprite(IMG.bear, e.x, e.y + 46, 118);
-    else if (e.type === 'crow') {
-      const img = flip ? IMG.crowB : IMG.crowA;
-      if (ready(img)) sprite(img, e.x, e.y + 34, 72);
-      else { box(e.x - 20, e.y - 14, 40, 28, '#222'); text('カラス', e.x, e.y, 14); }
-    } else sprite(flip ? IMG.mouseB : IMG.mouseA, e.x, e.y + 28, 64);
-  });
+  S.enemies.slice().sort((a, b) => a.y - b.y).forEach((e, i) => drawEnemy(e, i, time));
 
   const scale = Math.min(1.5, 1 + S.pow / 400);   // いりょくが 上がると 大きくなる
+  g.globalAlpha = S.bullets.length > 60 ? 0.65 : 1;   // 多いときは うすくして 敵が 見えるように
   for (const b of S.bullets) drawBullet(b, time, scale);
+  g.globalAlpha = 1;
 
+  drawPillar(S);
+  drawGuide(S);
   drawSquad(S, time);
+  drawJuiceWorld(S, time);
 
   for (const f of S.fx) {
     if (f.kind === 'puff') {
@@ -759,7 +1025,7 @@ function draw(S, time) {
       g.beginPath(); g.moveTo(f.x + 20, f.y - 200);
       g.lineTo(f.x - 14, f.y - 120); g.lineTo(f.x + 12, f.y - 100); g.lineTo(f.x, f.y);
       g.stroke();
-    } else text(f.text, f.x, f.y - (0.8 - f.t) * 40, f.size, f.color);
+    } else text(f.text, f.x, f.y - (0.8 - f.t) * 40, f.size + Math.max(0, f.t - 0.65) * 120, f.color);
   }
 
   if (S.ultFx > 0) {
@@ -769,6 +1035,14 @@ function draw(S, time) {
       const y = (i * 211 + Math.floor(time * 30) * 89) % (H - 200);
       g.beginPath(); g.moveTo(x - 40, y + 40); g.lineTo(x + 40, y - 40); g.stroke();
     }
+  }
+  g.restore();
+
+  // やられたときの 赤い ふち
+  if (J.red > 0) {
+    const a = Math.min(0.5, J.red * 1.4).toFixed(2);
+    box(0, 0, 18, H, 'rgba(255,40,40,' + a + ')'); box(W - 18, 0, 18, H, 'rgba(255,40,40,' + a + ')');
+    box(0, H - 18, W, 18, 'rgba(255,40,40,' + a + ')');
   }
 
   // うえの 表示（左上は ゲームセンターの ボタンが のるので あける）
@@ -780,11 +1054,17 @@ function draw(S, time) {
     + (S.pow ? '　いりょく+' + S.pow + '%' : '') + (S.rate ? '　れんしゃ+' + S.rate + '%' : '');
   text(extra, W - 14, 68, 18, '#fff', 'right');
   box(14, 88, W - 28, 10, '#304656');
-  box(14, 88, (W - 28) * Math.min(1, S.ult / 100), 10, '#7be0ff');
+  const full = S.ult >= 70 && Math.floor(time * 10) % 2;
+  box(14, 88 - J.gaugePop * 24, (W - 28) * Math.min(1, S.ult / 100), 10 + J.gaugePop * 48, full ? '#fff27a' : '#7be0ff');
+  for (const o of J.orbs) {   // たおした 敵の 光が ゲージに すいこまれる
+    g.fillStyle = 'rgba(123,224,255,.45)'; g.beginPath(); g.arc(o.x, o.y, 11, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(o.x, o.y, 5, 0, 7); g.fill();
+  }
 
   if (S.boss) {
     const B = S.boss;
     box(30, 114, W - 60, 26, '#2a1420');
+    box(32, 116, (W - 64) * clamp(J.hpShow, 0, 1), 22, '#ffe9a8');   // おくれて へる かげ
     box(32, 116, (W - 64) * Math.max(0, B.hp / B.max), 22, B.rage ? '#ff7a1a' : '#e5484d');
     text(S.def.boss.name + '  ' + Math.ceil(Math.max(0, B.hp)) + ' / ' + B.max, W / 2, 128, 20);
   } else {
@@ -792,6 +1072,15 @@ function draw(S, time) {
     text('ボスまで ' + Math.max(0, Math.ceil(S.def.bossTime - S.t)) + 'びょう', W / 2, 124, 20, '#cfe8ff');
   }
   if (S.msg) text(S.msg.text, W / 2, 230, S.msg.text.length > 14 ? 30 : 36, '#fff27a');
+  if (J.combo >= 5 && S.mode === 'play') {
+    const size = 40 + Math.min(20, J.combo / 4) + J.comboPop * 120;
+    text(String(J.combo), 78, 330, size, J.combo >= 50 ? '#ff9ec7' : J.combo >= 20 ? '#fff27a' : '#fff');
+    text('コンボ!', 78, 372, 22, '#fff');
+  }
+  if (J.banner) {
+    const inT = 1.1 - J.banner.t;
+    text(J.banner.title, W / 2, 290, 46 + Math.max(0, 0.15 - inT) * 260, J.banner.color);
+  }
   if (S.joinT > 0 && ready(faceImg(S.joined))) {
     sprite(faceImg(S.joined), W / 2, 450, 190);
     text(FAMILY[S.joined].skill, W / 2, 478, 24, FAMILY[S.joined].color);
@@ -845,7 +1134,7 @@ function drawResult(S) {
   if (S.mode === 'win') {
     text(last ? 'ぜんぶの はしを まもった!' : 'はしを まもった!', W / 2, 240, last ? 38 : 54, '#ffd94d');
     text('★'.repeat(S.stars) + '☆'.repeat(3 - S.stars), W / 2, 330, 70, '#ffd94d');
-    text('のこった ぶんしん ' + S.clones + 'にん', W / 2, 400, 24, '#aee4ff');
+    text('のこった ぶんしん ' + S.clones + 'にん' + (J.best >= 5 ? '　さいだい ' + J.best + 'コンボ' : ''), W / 2, 400, 24, '#aee4ff');
     text('「よゆうだったし!」', W / 2, 450, 32);
     if (ready(IMG.hero)) sprite(IMG.hero, W / 2, 770, 290);
   } else {
@@ -934,6 +1223,7 @@ function start(stage) {
   S = newState((Date.now() & 0x7fffffff) || 1, { stage, family: PROG.family, gold });
   if (stage >= 2) PROG.gold = !gold;
   target = null; scene = 'play'; touched = true;
+  resetJuice(S);
 }
 function onEvent(e) {
   if (e === 'join') { PROG.family = S.family.slice(); touched = true; }
@@ -1006,13 +1296,20 @@ function frame(ms) {
   else if (scene === 'select') drawSelect(PROG, cursor);
   else {
     const was = S.mode;
-    if (!paused) step(S, dt, { target, dir: (keyR ? 1 : 0) - (keyL ? 1 : 0) });
-    for (const e of S.events) onEvent(e);
-    S.events.length = 0;
-    if (was === 'play' && S.mode !== 'play') endAt = clock;
+    if (!paused) {
+      J.stopCd -= dt;
+      const held = J.stop > 0;       // ヒットストップ中は 時間を 止める
+      if (held) J.stop -= dt;
+      else step(S, dt, { target, dir: (keyR ? 1 : 0) - (keyL ? 1 : 0) });
+      for (const e of S.events) onEvent(e);
+      S.events.length = 0;
+      updateJuice(S, held ? 0 : dt);
+    }
+    // かちは スローモーションを 見せてから けっか画面
+    if (was === 'play' && S.mode !== 'play') endAt = clock + (S.mode === 'win' ? 1.2 : 0);
     if (!paused) bgm(S);
     draw(S, clock);
-    if (S.mode !== 'play') drawResult(S);
+    if (S.mode === 'lose' || (S.mode === 'win' && J.winT >= 1.8)) drawResult(S);
   }
   requestAnimationFrame(frame);
 }

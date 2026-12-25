@@ -10,7 +10,7 @@ const ctx2d = new Proxy({}, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, 
 const canvas = { getContext: () => ctx2d, addEventListener() {}, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 540, height: 960 }) };
 // vm より new Function の ほうが ずっと はやい
 const G = new Function('document', 'window', 'Image', 'requestAnimationFrame',
-  code + '\n;return {newState,step,draw,drawTitle,drawSelect,drawResult,newProgress,validProgress,STAGES,FAMILY_IDS,HGSave:globalThis.HGSave};')(
+  code + '\n;return {newState,step,draw,updateJuice,resetJuice,J,drawTitle,drawSelect,drawResult,newProgress,validProgress,STAGES,FAMILY_IDS,HGSave:globalThis.HGSave};')(
   { getElementById: () => canvas },
   { addEventListener() {}, innerWidth: 540, innerHeight: 960 },
   class { constructor() { this.width = 10; this.height = 10; } },
@@ -24,13 +24,16 @@ function value(s, clones) {
   return (clones + 1) * s.n / (s.k === 'pow' ? 110 : 140);
 }
 
-/* opt: noBoard 板を 撃たない / badGate 悪いほうを えらぶ / noCrate 宝を 取らない / clumsy のんびりした 子ども */
+/* opt: noBoard 板を 撃たない / badGate 悪いほうを えらぶ / noCrate 宝を 取らない
+        normal ふつうの 人（少し おくれる・1割 まちがえる） / clumsy のんびりした 子ども */
 function makeBot(opt = {}) {
-  let cache = null, next = 0, coin = false, seen = null;
+  let cache = null, next = 0, coin = false, seen = null, held = null, pick = true;
   return S => {
-    if (opt.clumsy) {
+    const lag = opt.clumsy ? 0.55 : opt.normal ? 0.25 : 0;   // 反応の おくれ
+    const miss = opt.clumsy ? 3 : opt.normal ? 1 : 0;       // 板を まちがえる 割合（10回中）
+    if (lag) {
       if (S.t < next && cache) return cache;
-      next = S.t + 0.55;
+      next = S.t + lag;
     }
     let target = S.px;
     const threats = S.enemies.filter(e => e.y > 520).sort((a, b) => b.y - a.y);
@@ -38,10 +41,14 @@ function makeBot(opt = {}) {
     const crate = opt.noCrate ? null : S.crates.filter(c => c.y < 660).sort((a, b) => (b.kind === 'gold') - (a.kind === 'gold'))[0];
     let best = null;
     if (gate) {
-      let left = value(gate.l, S.clones) >= value(gate.r, S.clones);
+      // 一度 えらんだ 板は、はっきり 得に ならない かぎり 変えない（弾を 分けない）
+      const lv = value(gate.l, S.clones), rv = value(gate.r, S.clones);
+      if (held !== gate) { held = gate; pick = lv >= rv; }
+      else if (pick ? rv > lv * 1.3 + 3 : lv > rv * 1.3 + 3) pick = !pick;
+      let left = pick;
       if (opt.badGate) left = !left;
-      if (opt.clumsy) {
-        if (seen !== gate) { seen = gate; coin = ((S.seed >>> 7) % 10) < 3; }   // 3割は まちがえる
+      if (miss) {
+        if (seen !== gate) { seen = gate; coin = ((S.seed >>> 7) % 10) < miss; }
         if (coin) left = !left;
       }
       best = left ? 160 : 380;
@@ -98,33 +105,31 @@ const checks = [];
 const check = (name, pass) => checks.push([name, !!pass]);
 
 const res = G.STAGES.map((_, i) => {
-  const stage = i + 1;
+  const stage = i + 1, gold = stage >= 2;
   return {
-    good: run('じょうず', stage, {}),
-    gold: run('じょうず+宝', stage, {}, { gold: stage >= 2 }),
-    clumsy: run('のんびり', stage, { clumsy: true }),
+    good: run('じょうず', stage, {}, { gold }),
+    normal: run('ふつう', stage, { normal: true }, { gold }),
+    clumsy: run('のんびり', stage, { clumsy: true }, { gold }),
     still: run('うごかない', stage, null),
-    noBoard: run('板を撃たない', stage, { noBoard: true }),
-    bad: run('わるい板', stage, { badGate: true }),
-    full: run('家族そろい', stage, { clumsy: true }, { family: G.FAMILY_IDS }),
+    noBoard: run('板を撃たない', stage, { normal: true, noBoard: true }, { gold }),
+    bad: run('わるい板', stage, { normal: true, badGate: true }, { gold }),
+    full: run('家族そろい', stage, { normal: true }, { family: G.FAMILY_IDS }),
   };
 });
 
-check('1めん: のんびり あそんでも クリアできる (90%以上)', res[0].clumsy.rate >= 0.9);
+// ねらい: 少し むずかしめ。うまく 強化できれば 勝てる
 res.forEach((r, i) => {
   const n = i + 1;
-  check(`${n}めん: 家族なしでも じょうずなら クリアできる (80%以上)`, r.good.rate >= 0.8);
-  check(`${n}めん: うごかないと ${n === 1 ? '半分いじょう' : ''}まける`, r.still.rate <= (n === 1 ? 0.5 : 0.1));
+  check(`${n}めん: うまく 強化すれば 勝てる (じょうず 80%以上)`, r.good.rate >= 0.8);
+  check(`${n}めん: ふつうに あそぶと 勝ったり 負けたり (40〜85%)`, r.normal.rate >= 0.4 && r.normal.rate <= 0.85);
+  check(`${n}めん: 悪い板ばかりだと ほぼ 勝てない (30%以下)`, r.bad.rate <= 0.3);
+  check(`${n}めん: うごかないと 勝てない`, r.still.rate <= 0.1);
+  check(`${n}めん: 板を 撃たないと じょうずより 勝ちにくい`, r.noBoard.rate <= r.good.rate - (n === 1 ? 0.1 : 0.4));
+  check(`${n}めん: 家族が そろえば ぐっと らくになる`, r.full.rate >= 0.85 && r.full.rate >= r.normal.rate);
   check(`${n}めん: クリアは 55〜150びょう`, r.good.time >= 55 && r.good.time <= 150);
+  if (n >= 2) check(`${n}めん: きんの たからばこは がんばれば 取れる (70%以上)`, r.good.joined >= 0.7);
 });
-for (let n = 2; n <= 5; n++) {
-  const r = res[n - 1];
-  check(`${n}めん: 板を 撃たないと じょうずより ふりになる`, r.noBoard.rate < r.good.rate || r.noBoard.time > r.good.time);
-  if (n >= 3) check(`${n}めん: 悪い板を えらぶと かちにくい`, r.bad.rate <= 0.2);
-  check(`${n}めん: 家族が そろうと らくになる`, r.full.rate >= r.clumsy.rate + 0.2 || r.full.rate >= 0.9);
-  check(`${n}めん: きんの たからばこは がんばれば 取れる (70%以上)`, r.gold.joined >= 0.7);
-}
-check('後の めんほど のんびりプレイは むずかしい', res[4].clumsy.rate <= res[0].clumsy.rate - 0.4);
+check('5めんは 1めんより むずかしい', res[4].normal.rate < res[0].normal.rate);
 check('板を 撃つと ぶんしんが 大きく ふえる (1めんで 60人以上)', res[0].good.peak >= 60);
 
 // あいことばの 往復
@@ -141,19 +146,27 @@ try {
 } catch (e) { console.log(e.stack); }
 check('あいことばと じどうほぞんの 読み書きが こわれていない', saveOk);
 
-let drawError = null;
+let drawError = null, peakFx = 0, winSeen = false, slowDone = true;
 try {
   G.drawTitle(1);
   G.drawSelect(G.newProgress(), 0);
   G.drawSelect({ unlocked: 5, stars: [3, 3, 3, 3, 3], family: G.FAMILY_IDS, gold: false }, 4);
   for (let stage = 1; stage <= 5; stage++) {
-    let n = 0;
+    let n = 0, fresh = true;
     play(5, stage, makeBot(), { gold: stage >= 2, family: stage === 5 ? ['taichi', 'nozomi', 'erika'] : [] },
-      S => { if (n++ % 20 === 0 || S.mode !== 'play') { G.draw(S, S.t); if (S.mode !== 'play') G.drawResult(S); } });
+      S => {
+        if (fresh) { G.resetJuice(S); fresh = false; }
+        G.updateJuice(S, 1 / 60);
+        peakFx = Math.max(peakFx, G.J.parts.length + G.J.nums.length + G.J.ghosts.length + G.J.orbs.length);
+        if (n++ % 20 === 0 || S.mode !== 'play') { G.draw(S, S.t); if (S.mode !== 'play') G.drawResult(S); }
+        if (S.mode === 'win') { winSeen = true; for (let i = 0; i < 150; i++) G.updateJuice(S, 1 / 60); G.draw(S, S.t); slowDone = slowDone && G.J.winT >= 1.8; }
+      });
   }
   const L = G.newState(2); L.mode = 'lose'; L.reason = 'x'; G.draw(L, 0); G.drawResult(L);
 } catch (e) { drawError = e; }
 check('びょうがが エラーを ださない', !drawError);
+check(`演出の つぶが ふえすぎない (さいだい ${peakFx})`, peakFx > 20 && peakFx <= 420);
+check('かったあとの 演出が おわって けっか画面に すすむ', winSeen && slowDone);
 check('ゲームセンターへの ボタンが ある', html.includes('<!-- HOME_BUTTON -->'));
 
 let ok = true;
