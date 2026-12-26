@@ -14,7 +14,13 @@ AUTOSAVE = HERE.parents[1] / "shared" / "autosave.js"
 CELLS = ["kentoA", "kentoB", "mouseA", "mouseB", "bear", "boss", "barrel", "shuriken", "chest"]
 # atlas2.png の 3x3 のならび（マゼンタの背景）
 CELLS2 = ["back_taichi", "back_nozomi", "back_erika", "back_yushi", "crowA", "crowB", "king", "wind", "fire"]
-HEIGHT = {"kentoA": 190, "kentoB": 190, "mouseA": 140, "mouseB": 140, "bear": 220,
+# atlas3.png（面ごとの ざこ敵）と atlas4.png（ボスと ぶき）。どちらも マゼンタの背景
+CELLS3 = ["frogA", "frogB", "turtle", "boar", "batA", "batB", "ghost", "ninja", "guard"]
+CELLS4 = ["bossFrog", "bossTengu", "bossNyudo", "arrow", "spear", "kusari", "bombIcon", "onigiri", "amulet"]
+HEIGHT = {"frogA": 140, "frogB": 140, "turtle": 190, "boar": 190, "batA": 130, "batB": 130,
+          "ghost": 150, "ninja": 150, "guard": 220, "bossFrog": 360, "bossTengu": 360, "bossNyudo": 360,
+          "arrow": 96, "spear": 130, "kusari": 96, "bombIcon": 88, "onigiri": 96, "amulet": 110,
+          "kentoA": 190, "kentoB": 190, "mouseA": 140, "mouseB": 140, "bear": 220,
           "boss": 420, "barrel": 170, "shuriken": 64, "chest": 170,
           "back_taichi": 190, "back_nozomi": 190, "back_erika": 190, "back_yushi": 190,
           "crowA": 140, "crowB": 140, "king": 440, "wind": 72, "fire": 72}
@@ -119,6 +125,8 @@ def main():
         art.update(sprites("atlas2.png", CELLS2, key_magenta, [("crowA", "crowB")]))
     else:
         print("注意: art/atlas2.png が ないので 代わりの 表示に なります")
+    art.update(sprites("atlas3.png", CELLS3, key_magenta, [("frogA", "frogB"), ("batA", "batB")]))
+    art.update(sprites("atlas4.png", CELLS4, key_magenta, []))
     for name in ["bridge", "bridge2", "bridge3", "bridge4", "bridge5"]:
         if (ART / f"{name}.png").exists():
             art[name] = background(f"{name}.png")
