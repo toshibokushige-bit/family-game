@@ -15,7 +15,7 @@
 <script>
 __AUTOSAVE__
 'use strict';
-const VERSION = '0.4';
+const VERSION = '0.4.1';
 const ART = __ART__;
 
 const W = 540, H = 960;
@@ -103,7 +103,7 @@ const ITEMS = [
 const STAGES = [
   {
     name: 'おうちの まえの はし', bg: 'bridge', candy: 14, start: 8, hpMul: 1, star: 50,
-    boss: { hp: 7800, speed: 13, name: 'どろぼう大将', sprite: 'boss', attack: 'aim', atk: 3.6, shot: 'candy', add: 7, addType: 'mouse', addN: 4 },
+    boss: { hp: 9200, speed: 13, name: 'どろぼう大将', sprite: 'boss', attack: 'aim', atk: 3.6, shot: 'candy', add: 7, addType: 'mouse', addN: 4 },
     bossTime: 50,
     script: [
       [0.5, 'gate', [['+', 4, 20], ['+', -4, 10]]], [1.5, 'wave', 'mouse', 5], [6, 'chest', 'C', 8, 'weapon'],
@@ -116,7 +116,7 @@ const STAGES = [
   },
   {
     name: 'こうえんの はし', bg: 'bridge2', candy: 12, start: 8, hpMul: 1.15, star: 70,
-    boss: { hp: 9000, speed: 13, name: 'カエル親分', sprite: 'bossFrog', attack: 'curve', atk: 3.0, shot: 'water', add: 6.5, addType: 'frog', addN: 4 },
+    boss: { hp: 12000, speed: 13, name: 'カエル親分', sprite: 'bossFrog', attack: 'curve', atk: 3.0, shot: 'water', add: 6.5, addType: 'frog', addN: 4 },
     bossTime: 54,
     script: [
       [0.5, 'gate', [['+', 5, 25], ['pow', 40, -20], ['+', -10, 15]]], [1.5, 'wave', 'mouse', 6], [6, 'wave', 'frog', 5],
@@ -130,8 +130,8 @@ const STAGES = [
     ],
   },
   {
-    name: '夕やけの 大橋', bg: 'bridge3', candy: 12, start: 8, hpMul: 1.3, star: 90,
-    boss: { hp: 6200, speed: 13, name: 'カラス天狗', sprite: 'bossTengu', attack: 'bounce', atk: 3.1, shot: 'feather', add: 6.5, addType: 'crow', addN: 4 },
+    name: '夕やけの 大橋', bg: 'bridge3', candy: 12, start: 8, hpMul: 1.7, star: 90,
+    boss: { hp: 10000, speed: 13, name: 'カラス天狗', sprite: 'bossTengu', attack: 'bounce', atk: 3.1, shot: 'feather', add: 6.5, addType: 'crow', addN: 4 },
     bossTime: 58,
     script: [
       [0.5, 'gate', [['+', 6, 30], ['+', 45, -30], ['pow', -20, 40]]], [1.5, 'wave', 'crow', 4],
@@ -146,8 +146,8 @@ const STAGES = [
     ],
   },
   {
-    name: 'よるの 大橋', bg: 'bridge4', candy: 12, start: 8, hpMul: 1.45, star: 110,
-    boss: { hp: 7200, speed: 13, name: 'おばけ入道', sprite: 'bossNyudo', attack: 'wave', atk: 4.0, shot: 'spirit', add: 6.5, addType: 'ghost', addN: 3 },
+    name: 'よるの 大橋', bg: 'bridge4', candy: 12, start: 8, hpMul: 1.65, star: 110,
+    boss: { hp: 10000, speed: 13, name: 'おばけ入道', sprite: 'bossNyudo', attack: 'wave', atk: 4.0, shot: 'spirit', add: 6.5, addType: 'ghost', addN: 3 },
     bossTime: 62,
     script: [
       [0.5, 'gate', [['+', 5, 30], ['+', 40, -30], ['pow', 0, 50], ['+', -20, 20]]], [1.5, 'wave', 'ghost', 4],
@@ -162,8 +162,8 @@ const STAGES = [
     ],
   },
   {
-    name: 'どろぼう城の はし', bg: 'bridge5', candy: 12, start: 8, hpMul: 1.6, star: 130,
-    boss: { hp: 7500, speed: 13, name: 'どろぼう大王', sprite: 'king', attack: 'mix', atk: 3.0, shot: 'gold', add: 6.5, addType: 'ninja', addN: 4, rage: true },
+    name: 'どろぼう城の はし', bg: 'bridge5', candy: 12, start: 8, hpMul: 1.9, star: 130,
+    boss: { hp: 12500, speed: 13, name: 'どろぼう大王', sprite: 'king', attack: 'mix', atk: 3.0, shot: 'gold', add: 6.5, addType: 'ninja', addN: 4, rage: true },
     bossTime: 66,
     script: [
       [0.5, 'gate', [['+', 6, 30], ['+', 50, -40], ['pow', -10, 40], ['+', -20, 25]]], [1.5, 'wave', 'ninja', 4],
@@ -245,6 +245,7 @@ function cellValue(c) {
   return Math.round(c.from + (c.to - c.from) * c.step / c.total);
 }
 const isTrap = c => c.to < c.from;
+const isMax = c => !isTrap(c) && c.step >= c.total;   // MAXの 板は 弾が つきぬける
 const gateCell = (gt, x) => gt.cells[clamp(Math.floor((x - BL) / ((BR - BL) / gt.cells.length)), 0, gt.cells.length - 1)];
 
 function updateCell(S, c, cx, y, dt) {
@@ -486,10 +487,12 @@ function detonate(S, b, mul) {
 function hitBullet(S, b) {
   const d = WEAPON[b.w];
   const pad = d.size > 30 ? 10 : 0;
-  // ボーナス板は 弾を うけとめる（おくの 敵には 当たらない）
+  // ボーナス板は 弾を うけとめる（おくの 敵には 当たらない）。MAXに なった 板だけは 通りぬける
   for (const gt of S.gates) {
     if (b.y > gt.y + 34 || b.y < gt.y - 34 || b.x < BL || b.x > BR) continue;
-    gateCell(gt, b.x).hitT = 0.3;
+    const c = gateCell(gt, b.x);
+    if (isMax(c)) continue;
+    c.hitT = 0.3;
     b.pierce = 0; return;
   }
   for (const c of S.crates) {
@@ -1118,13 +1121,15 @@ function drawGate(gt, time) {
   gt.cells.forEach((c, i) => {
     const x = BL + w * i, trap = isTrap(c), v = cellValue(c), full = c.step >= c.total;
     const grow = c.pulse > 0 ? 4 : 0;
+    if (isMax(c)) g.globalAlpha = 0.55;   // すけて 見える = 弾が 通る
     frameBox(x + 3 - grow, gt.y - 40 - grow, w - 6 + grow * 2, 80 + grow * 2, cellColor(c), trap ? '#ff9f1a' : full ? '#fff27a' : '#fff', trap ? 5 : 3);
+    g.globalAlpha = 1;
     const s = w < 120 ? 0.82 : 1;
     text(BOARD[c.k].name, x + w / 2, gt.y - 26, 17 * s + 1);
     text(c.k === 'heal' && !full ? '撃て!' : cellLabel(c, v), x + w / 2, gt.y + 1, (34 + (c.pulse > 0 ? 7 : 0)) * s, full && !trap ? '#fff27a' : '#fff');
     // さいごの 数（はじめから 見える）
     const goal = c.k === 'heal' ? 'ハート+' + c.to : (trap ? '▼' + cellLabel(c, c.to) : 'MAX ' + cellLabel(c, c.to));
-    text(full ? (trap ? 'さいてい' : 'MAX!') : goal, x + w / 2, gt.y + 25, 15 * s + 1, trap ? '#ffd08a' : '#fff27a');
+    text(full ? (trap ? 'さいてい' : 'MAX! 貫通') : goal, x + w / 2, gt.y + 25, 15 * s + 1, trap ? '#ffd08a' : '#fff27a');
     box(x + 9, gt.y + 34, w - 18, 4, 'rgba(0,0,0,.35)');
     box(x + 9, gt.y + 34, (w - 18) * c.step / c.total, 4, trap ? '#ff9f1a' : '#fff');
   });

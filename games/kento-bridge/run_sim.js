@@ -170,6 +170,15 @@ if (require.main !== module) { module.exports = { G, play, makeBot, stillBot, ru
 const checks = [];
 const check = (name, pass) => checks.push([name, !!pass]);
 
+// MAXの 板は 弾が 通るので、よけても たからばこが ひらく。台本から 消して 測る
+function noChest(stage, fn) {
+  const def = G.STAGES[stage - 1], script = def.script;
+  def.script = script.filter(r => r[1] !== 'chest');
+  const out = fn();
+  def.script = script;
+  return out;
+}
+
 const res = G.STAGES.map((_, i) => {
   const stage = i + 1;
   return {
@@ -179,7 +188,7 @@ const res = G.STAGES.map((_, i) => {
     still: run('うごかない', stage, null),
     bad: run('わるい板', stage, { normal: true, badGate: true }),
     noAlly: run('家族なし', stage, { noAlly: true }),
-    noCrate: run('宝なし', stage, { noCrate: true }),
+    noCrate: noChest(stage, () => run('宝なし', stage, { noCrate: true })),
   };
 });
 
@@ -290,6 +299,19 @@ check('ぶきは 6しゅるい', Object.keys(G.WEAPON).length === 6);
   check('板は ゆっくり 上がり、▼の板は へっていく', mid[0] > 4 && mid[0] < 30 && mid[1] < 40 && mid[1] > -20);
   check('ステージの 板は 2めんから 3〜4たく', G.STAGES.slice(1).every(s => s.script.filter(r => r[1] === 'gate').every(r => r[2].length >= 3))
     && G.STAGES.slice(3).some(s => s.script.some(r => r[1] === 'gate' && r[2].length === 4)));
+}
+
+{ // MAXの 板は 弾が つきぬける。まだの板と、へりきった ▼の板は 止める
+  const passes = (spec, full) => {
+    const S = G.newState(11), a = G.makeCell(spec);
+    if (full) a.step = a.total;
+    S.gates.push({ y: 500, cells: [a] });
+    S.enemies.push({ type: 'turtle', x: 270, y: 300, x0: 270, hp: 999, max: 999, phase: 0, dir: 1, age: 0, state: 0 });
+    for (let i = 0; i < 60; i++) { a.hitT = 0; G.step(S, 1 / 60, { target: 270, dir: 0 }); }
+    return S.enemies[0].hp < 999;
+  };
+  check('MAXの 板は 弾が つきぬける', passes(['+', 4, 30], true));
+  check('MAXに なる前の 板と、へりきった▼の板は 弾を 止める', !passes(['+', 4, 30], false) && !passes(['+', 40, -20], true));
 }
 
 // あいことばの 往復
