@@ -355,6 +355,15 @@ button:not(:disabled):active,.hand-card:active,.mon-card:active{transform:scale(
 
 .animal-skill{display:block;font-size:11px;line-height:1.4;padding:3px 2px;color:#245e47;background:#edf7ec;border-radius:5px}.inspect-picture .animal-skill{font-size:16px}
 
+/* 演出: 当たった しゅんかんは 止まって つぶれ、そのあと はねる */
+.mon-card.anim-hit,.hp-hit{animation:juice-hit .46s ease-out!important}
+@keyframes juice-hit{0%,28%{transform:scale(1.14,.84);filter:brightness(2.8)}48%{transform:translateY(-10px) scale(.92,1.08);filter:brightness(1.6)}72%{transform:translateY(3px) scale(1.04,.97)}100%{transform:none;filter:none}}
+.mon-card.anim-summon{animation:juice-land .5s ease-out!important}
+@keyframes juice-land{0%{opacity:0;transform:translateY(-34px) scale(.85,1.2)}45%{opacity:1;transform:translateY(0) scale(1.22,.76)}70%{transform:translateY(-8px) scale(.95,1.06)}100%{transform:none}}
+.hp-dot.lost{animation:juice-lost 1s ease-in forwards}
+@keyframes juice-lost{0%,45%{background:#ffe9a8;transform:scale(1.5)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.mon-card.anim-hit,.hp-hit,.mon-card.anim-summon,.hp-dot.lost{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -366,7 +375,7 @@ button:not(:disabled):active,.hand-card:active,.mon-card:active{transform:scale(
 
   <button id="btn-sound-toggle" class="sound-toggle" aria-label="音を オン/オフ">🔊</button>
 
-  <div id="screen-title" class="screen"><div class="title-copy"><div class="game-mark">むし・どうぶつ・きょうりゅう</div><h1>アニマル<br><span>カードバトル</span></h1><div class="title-buttons"><button id="btn-vs-cpu" class="btn-primary btn-block">ひとりで たたかう<span class="btn-sub">コンピューターと たいせん</span></button><button id="btn-vs-lan" class="btn-primary btn-block">2だいで たたかう<span class="btn-sub">同じWi-Fiで へやに さんか</span></button><button id="btn-vs-human" class="btn-secondary btn-block">ふたりで たたかう<span class="btn-sub">ひとつの がめんで こうたい</span></button><button id="btn-tutorial" class="btn-tutorial btn-block">はじめて あそぶ<span class="btn-sub">せんせいと いっしょに れんしゅう</span></button><button id="btn-rules" class="btn-plain btn-block">ルールを みる</button></div></div><div class="title-art" id="title-art" aria-hidden="true"></div><div class="version-tag">v0.5.0 · とくいわざ・じどうほぞん</div></div>
+  <div id="screen-title" class="screen"><div class="title-copy"><div class="game-mark">むし・どうぶつ・きょうりゅう</div><h1>アニマル<br><span>カードバトル</span></h1><div class="title-buttons"><button id="btn-vs-cpu" class="btn-primary btn-block">ひとりで たたかう<span class="btn-sub">コンピューターと たいせん</span></button><button id="btn-vs-lan" class="btn-primary btn-block">2だいで たたかう<span class="btn-sub">同じWi-Fiで へやに さんか</span></button><button id="btn-vs-human" class="btn-secondary btn-block">ふたりで たたかう<span class="btn-sub">ひとつの がめんで こうたい</span></button><button id="btn-tutorial" class="btn-tutorial btn-block">はじめて あそぶ<span class="btn-sub">せんせいと いっしょに れんしゅう</span></button><button id="btn-rules" class="btn-plain btn-block">ルールを みる</button></div></div><div class="title-art" id="title-art" aria-hidden="true"></div><div class="version-tag">v0.5.1 · とくいわざ・じどうほぞん</div></div>
   <!-- ルール画面 -->
   <div id="screen-rules" class="screen hidden">
     <h2>ルール</h2>
@@ -597,6 +606,216 @@ function mount(game,config){
 }
 root.HGSave={create,mount,safeTree,clone};if(typeof module!=='undefined'&&module.exports)module.exports=root.HGSave;
 })(typeof globalThis!=='undefined'?globalThis:this);
+
+/* ひがしやまシリーズ共通の 演出（画面に かさねて かく）。
+   見た目だけ。ゲームの 乱数(Math.random)は つかわないので、ゲームの 計算は 変わらない。
+   座標は すべて 画面(クライアント)座標。 */
+var HGJuice = (function () {
+  'use strict';
+  var seed = 20261227;
+  function rnd() {
+    seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rand(a, b) { return a + rnd() * (b - a); }
+  var MAX = 260, items = [], cv = null, cx = null, running = false, last = 0, dead = false;
+
+  function reduced() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    catch (e) { return false; }
+  }
+  function ready() {
+    if (dead) return false;
+    if (cx) return true;
+    try {
+      if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body ||
+          typeof requestAnimationFrame !== 'function') return false;
+      var c = document.createElement('canvas');
+      var x = c.getContext && c.getContext('2d');
+      if (!x || !x.arc || !x.save || !c.style) { dead = true; return false; }
+      c.setAttribute('aria-hidden', 'true');
+      c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:99990;display:none';
+      document.body.appendChild(c);
+      cv = c; cx = x;
+      return true;
+    } catch (e) { dead = true; return false; }
+  }
+  function add(o) {
+    if (items.length >= MAX) items.shift();
+    o.max = o.t; o.age = 0; o.delay = o.delay || 0;
+    items.push(o);
+    if (!running) {
+      running = true; last = 0;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(window.innerWidth * dpr); cv.height = Math.round(window.innerHeight * dpr);
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cv.style.display = 'block';
+      requestAnimationFrame(frame);
+    }
+  }
+  function frame(now) {
+    var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+    last = now;
+    cx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (var i = items.length - 1; i >= 0; i--) {
+      var p = items[i];
+      if (p.delay > 0) { p.delay -= dt; continue; }
+      p.age += dt; p.t -= dt;
+      if (p.t <= 0) { items.splice(i, 1); if (p.done) p.done(); continue; }
+      DRAW[p.kind](p, dt);
+    }
+    cx.globalAlpha = 1;
+    if (items.length) requestAnimationFrame(frame);
+    else { running = false; cv.style.display = 'none'; }
+  }
+  function outlined(text, x, y, size, color) {
+    cx.font = 'bold ' + Math.round(size) + "px 'DotGothic16','Hiragino Maru Gothic ProN',sans-serif";
+    cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+    cx.lineWidth = Math.max(3, size / 7); cx.strokeStyle = 'rgba(30,10,40,.85)';
+    cx.strokeText(text, x, y); cx.fillStyle = color; cx.fillText(text, x, y);
+  }
+  var DRAW = {
+    bit: function (p, dt) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.rot += p.vr * dt;
+      cx.globalAlpha = Math.min(1, p.t / p.max * 1.7); cx.fillStyle = p.color;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
+      var s = p.size;
+      if (p.shape === 'star') { cx.fillRect(-s, -s / 6, s * 2, s / 3); cx.fillRect(-s / 6, -s, s / 3, s * 2); }
+      else cx.fillRect(-s / 2, -s / 2, s, s);
+      cx.restore();
+    },
+    dust: function (p, dt) {
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      cx.globalAlpha = p.t / p.max * 0.7; cx.fillStyle = 'rgb(232,222,200)';
+      cx.beginPath(); cx.arc(p.x, p.y, p.size * (1.6 - p.t / p.max), 0, 7); cx.fill();
+    },
+    ring: function (p) {
+      var k = 1 - p.t / p.max;
+      cx.globalAlpha = 1 - k; cx.strokeStyle = p.color; cx.lineWidth = 2 + 8 * (1 - k);
+      cx.beginPath(); cx.arc(p.x, p.y, 6 + p.r * k, 0, 7); cx.stroke();
+    },
+    pillar: function (p) {
+      var a = Math.min(1, p.t / p.max * 2), top = p.y - p.h;
+      cx.fillStyle = p.color;
+      [[1, 0.14], [0.6, 0.2], [0.22, 0.34]].forEach(function (l) {
+        cx.globalAlpha = a * l[1]; cx.fillRect(p.x - p.w * l[0] / 2, top, p.w * l[0], p.h);
+      });
+    },
+    pop: function (p, dt) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 620 * dt;
+      cx.globalAlpha = Math.min(1, p.t / p.max * 3);
+      outlined(p.text, p.x, p.y, p.size * (1 + Math.max(0, 0.16 - p.age) * 3), p.color);
+    },
+    word: function (p) {
+      cx.globalAlpha = Math.min(1, p.t / p.max * 3);
+      var size = Math.min(p.size, window.innerWidth * 0.9 / Math.max(4, p.text.length));
+      outlined(p.text, p.x, p.y, size * (1 + Math.max(0, 0.18 - p.age) * 3.4), p.color);
+    },
+    coin: function (p) {
+      var k = Math.min(1, p.age / p.max), e = k * k;
+      var x = p.x + (p.tx - p.x) * e + Math.sin(k * Math.PI) * p.bend;
+      var y = p.y + (p.ty - p.y) * e - Math.sin(k * Math.PI) * 30;
+      cx.globalAlpha = 1; cx.fillStyle = p.color; cx.beginPath(); cx.arc(x, y, 7, 0, 7); cx.fill();
+      cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x - 2, y - 2, 2.5, 0, 7); cx.fill();
+    },
+    flash: function (p) {
+      cx.globalAlpha = p.alpha * (p.t / p.max); cx.fillStyle = p.color;
+      cx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+    },
+  };
+
+  var api = {
+    reduced: reduced,
+    // 要素の 中の 位置（fx, fy は 0〜1）
+    at: function (el, fx, fy) {
+      var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (!r || (!r.width && !r.height)) return null;
+      return { x: r.left + r.width * (fx == null ? 0.5 : fx), y: r.top + r.height * (fy == null ? 0.5 : fy), w: r.width, h: r.height };
+    },
+    // W×H の ゲーム座標を もつ canvas の 中の 点を 画面座標に する
+    map: function (canvas, x, y, W, H) {
+      var r = canvas && canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
+      if (!r || !r.width) return null;
+      var sx = r.width / W, sy = r.height / H, fit = '';
+      try { fit = window.getComputedStyle(canvas).objectFit; } catch (e) {}
+      if (fit === 'contain') sx = sy = Math.min(sx, sy);
+      return { x: r.left + (r.width - W * sx) / 2 + x * sx, y: r.top + (r.height - H * sy) / 2 + y * sy, s: sx };
+    },
+    burst: function (p, o) {
+      if (!p || !ready()) return;
+      o = o || {};
+      var n = o.n || 12, colors = o.colors || ['#ffd94d', '#fff', '#ff7aa8', '#7be0ff'];
+      var speed = o.speed || 260, size = o.size || 8, grav = o.gravity == null ? 700 : o.gravity;
+      if (reduced()) n = Math.ceil(n / 3);
+      for (var i = 0; i < n; i++) {
+        var a = rand(0, 6.283), v = rand(speed * 0.4, speed);
+        add({ kind: 'bit', x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.3, g: grav,
+          t: rand(0.35, 0.7), size: rand(size * 0.6, size), color: colors[i % colors.length],
+          rot: rand(0, 6), vr: rand(-9, 9), shape: o.shape });
+      }
+    },
+    dust: function (p, n, spread) {
+      if (!p || !ready() || reduced()) return;
+      for (var i = 0; i < (n || 6); i++) add({ kind: 'dust', x: p.x + rand(-(spread || 20), spread || 20), y: p.y + rand(-3, 3),
+        vx: rand(-50, 50), vy: rand(-45, -8), t: rand(0.25, 0.45), size: rand(5, 11) });
+    },
+    ring: function (p, color, r) {
+      if (!p || !ready()) return;
+      add({ kind: 'ring', x: p.x, y: p.y, color: color || '#fff', r: r || 60, t: 0.35 });
+    },
+    pillar: function (p, o) {
+      if (!p || !ready()) return;
+      o = o || {};
+      add({ kind: 'pillar', x: p.x, y: p.y, color: o.color || '#fff3a0', w: o.w || 110, h: o.h || 260, t: o.t || 0.8 });
+    },
+    pop: function (p, text, o) {
+      if (!p || !ready()) return;
+      o = o || {};
+      add({ kind: 'pop', x: p.x + rand(-14, 14), y: p.y, vx: rand(-30, 30), vy: -rand(190, 260), text: String(text),
+        color: o.color || '#fff', size: o.size || 24, t: 0.75 });
+    },
+    word: function (p, text, o) {
+      if (!ready()) return;
+      o = o || {};
+      items = items.filter(function (q) { return !(q.kind === 'word' && q.slot === (o.slot || 'main')); });
+      add({ kind: 'word', slot: o.slot || 'main', x: p ? p.x : window.innerWidth / 2, y: p ? p.y : window.innerHeight * 0.3,
+        text: String(text), color: o.color || '#fff27a', size: o.size || 44, t: o.t || 1 });
+    },
+    // コインや 光が to へ すいこまれる。とどく たびに onArrive
+    coins: function (from, to, n, o) {
+      if (!from || !to || !ready()) return;
+      o = o || {};
+      var count = Math.max(1, Math.min(14, n || 6));
+      if (reduced()) count = Math.min(3, count);
+      for (var i = 0; i < count; i++) add({ kind: 'coin', x: from.x + rand(-18, 18), y: from.y + rand(-14, 14), tx: to.x, ty: to.y,
+        bend: rand(-90, 90), t: 0.55, delay: i * 0.045, color: o.color || '#ffc928', done: o.onArrive });
+    },
+    confetti: function (n) {
+      if (!ready() || reduced()) return;
+      var colors = ['#ff8a3d', '#ff8fb8', '#54e8ff', '#ffe66b', '#7ee87e'];
+      for (var i = 0; i < (n || 60); i++) add({ kind: 'bit', x: rand(0, window.innerWidth), y: rand(-80, 0), vx: rand(-40, 40),
+        vy: rand(60, 200), g: 120, t: rand(1.2, 2.2), size: rand(6, 11), color: colors[i % 5], rot: rand(0, 6), vr: rand(-8, 8) });
+    },
+    flash: function (color, alpha) {
+      if (!ready() || reduced()) return;
+      add({ kind: 'flash', color: color || '#fff', alpha: alpha || 0.35, t: 0.18 });
+    },
+    shake: function (el, px, ms) {
+      if (!el || !el.animate || reduced()) return;
+      var a = px || 6;
+      el.animate([{ translate: '0 0' }, { translate: -a + 'px ' + a / 2 + 'px' }, { translate: a + 'px ' + -a / 2 + 'px' },
+        { translate: -a / 2 + 'px ' + a / 3 + 'px' }, { translate: '0 0' }], { duration: ms || 260 });
+    },
+    // 数字や ボタンを ぽんっと はねさせる
+    punch: function (el, k) {
+      if (!el || !el.animate || reduced()) return;
+      el.animate([{ scale: '1' }, { scale: String(k || 1.3) }, { scale: '1' }], { duration: 220, easing: 'ease-out' });
+    },
+  };
+  return api;
+})();
 
 </script>
 <script>var ANIMAL_ART={"C-バランス":{"label":"バッタ","sheet":"C","tile":0,"x":0.19455252918287938,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"0462491461a13debb27ddd4cde6538e624b98be01caeb4e5c2c4178de17888d2"},"C-とっこう":{"label":"ハチ","sheet":"C","tile":1,"x":50,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"006cc3a0fc07d310ca9efa98dadc5ddeaa6fd2a9baccdf2f8dd72667f6e43b54"},"C-かたい":{"label":"テントウムシ","sheet":"C","tile":2,"x":99.80544747081711,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"decc1600399bafe8db1f7deaf2622bcf53d351b2e62a968790eab48800ac84e1"},"C-体力型":{"label":"イモムシ","sheet":"C","tile":3,"x":0.19455252918287938,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"30278d587a05bd7f556a1a0633a61938ef5f00f5989e6a26277ccc9b309c5cc1"},"C-攻撃型":{"label":"クモ","sheet":"C","tile":4,"x":50,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"175ff24761bfa9cb0cb5dd5f36114bf55f93400ee286d82089463839987bf329"},"C-よわい":{"label":"アリ","sheet":"C","tile":5,"x":99.80544747081711,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"c25708b31e09494de5b72e38594f813696ac1329e3915ba3debd6681ba6b2cf6"},"UC-バランス":{"label":"キツネ","sheet":"UC","tile":0,"x":0.19455252918287938,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"2ead8d6457906a36a5aa26ae042f4042b15a1a0008f765ed93e6dcebb40b8774"},"UC-攻撃型":{"label":"ヘビ","sheet":"UC","tile":1,"x":50,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"64f85dcee2e2bec131bee6d85e2b275745cfec1028c26dc08d69367d41a68a6e"},"UC-かたい":{"label":"カメ","sheet":"UC","tile":2,"x":99.80544747081711,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"79338e3daa1970b38057c21e949c1806e55d5a506760db78c0df71f37ca9cf93"},"UC-とっこう":{"label":"イノシシ","sheet":"UC","tile":3,"x":0.19455252918287938,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"ce2f4c99bc221204b2bb374dc14ef9b9308f47078f7271506d293958df451f4f"},"UC-体力型":{"label":"アナグマ","sheet":"UC","tile":4,"x":50,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"0c4e155b11c421df581d8d2f1f8116cac82f6875018b7d2ce839b48be4681151"},"UC-攻守型":{"label":"オオカミ","sheet":"UC","tile":5,"x":99.80544747081711,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"98da0add54d4661ac830325d161989d879ef0a47e6c2f922568fb5c87516a614"},"R-バランス":{"label":"ライオン","sheet":"R","tile":0,"x":0.19455252918287938,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"2e4af0bf5097dee985506c132cc8e69c2b9ac49536bf38ae9da12feb751547e2"},"R-攻撃型":{"label":"トラ","sheet":"R","tile":1,"x":50,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"4a56747089722a8ad0857f67d4f80fde2ff65a02221fe7f2894e11f1f0c1a4ce"},"R-かたい":{"label":"サイ","sheet":"R","tile":2,"x":99.80544747081711,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"40a98a647d97755739c81f714e880b35dddc50924ff3ba99a2935f31f6e7b161"},"R-攻守型":{"label":"クマ","sheet":"R","tile":3,"x":0.19455252918287938,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"74d637ffa50850bd9926517cd1002f2aaecc0acbdecc3f73a062c228403f3a22"},"R-とっこう":{"label":"バイソン","sheet":"R","tile":4,"x":50,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"c5c67b4fdec2b01061f2634a15339767a75b058021943714d1a7bf15c243e031"},"R-体力型":{"label":"ゾウ","sheet":"R","tile":5,"x":99.80544747081711,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"c53972535d85fb9952392dbfe5cadcf89bbd677f5a531bbcb355738a6f44bc7c"},"SR-バランス":{"label":"ティラノ","sheet":"SR","tile":0,"x":0.19455252918287938,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"e257d008a3f802ffea90dfd082fd23bafa0bc6d609bebf989240f9a2f9ae8239"},"SR-攻撃型":{"label":"おおワニ","sheet":"SR","tile":1,"x":50,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"f24d3b372f9c0880e0b29deeee2a9906abbd76b56b3b14eeda20a543564c6791"},"SR-かたい":{"label":"マンモス","sheet":"SR","tile":2,"x":99.80544747081711,"y":0.3875968992248062,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"9346e07d1805f6a0d3c36d3c6b9d67e9619a2f611803310d7ed5a1b8e42abe1a"},"SR-攻撃寄り":{"label":"ドラゴン","sheet":"SR","tile":3,"x":0.19455252918287938,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"ee0cf067986f2ce3aabc2dbfacc864d2ff897ff212f88bb12f485b8f0700a3b6"},"SR-攻守型":{"label":"おおザメ","sheet":"SR","tile":4,"x":50,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"a1a9ad1c3b591a393fbd4a7df8a02a945608d57b99372d268ea2af016c67670b"},"SR-体力型":{"label":"ブラキオ","sheet":"SR","tile":5,"x":99.80544747081711,"y":99.6124031007752,"bx":302.3622047244094,"by":201.57480314960628,"pixelHash":"4a1c8772b7524d6a4572b438339e0dfb1150131396b83a9a729fb126a1878dce"}};</script>
@@ -2414,8 +2633,9 @@ root.HGSave={create,mount,safeTree,clone};if(typeof module!=='undefined'&&module
   }
 
   function renderBar(elId,p,name,isOpp){
-    var el=$(elId),dots='';for(var i=0;i<10;i++)dots+='<span class="hp-dot '+(i<p.hp?'':'empty')+'"></span>';
-    var bodyDmg=(ui.anim&&ui.anim.bodyDmg&&ui.anim.bodyDmg.idx===p.idx)?ui.anim.bodyDmg:null;
+    var el=$(elId),dots='';var bodyDmg=(ui.anim&&ui.anim.bodyDmg&&ui.anim.bodyDmg.idx===p.idx)?ui.anim.bodyDmg:null;
+    var lost=bodyDmg?Math.abs(parseInt(String(bodyDmg.text).replace(/[^0-9]/g,''),10)||0):0; // へった ぶんは おくれて きえる
+    for(var i=0;i<10;i++)dots+='<span class="hp-dot '+(i<p.hp?'':'empty'+(i<p.hp+lost?' lost':''))+'"></span>';
     el.innerHTML='<span class="name">'+escapeHtml(name)+'</span><span class="player-life hp-pill'+(bodyDmg?' hp-hit':'')+'"><b class="hp-num">♥ '+Math.max(0,p.hp)+'</b><small>/ 10</small><span class="hp-dots" aria-hidden="true">'+dots+'</span>'+(bodyDmg?'<span class="dmg-float body">'+escapeHtml(bodyDmg.text)+'</span>':'')+'</span><span class="cheer-info">おうえん <strong>'+(p.costTotal-p.costUsed)+'</strong> / '+p.costTotal+'</span><span class="turn-tag">'+(gameState.acting===p.idx?'いまの ばん':'')+'</span><span class="bar-info">てふだ '+p.hand.length+'まい'+(isOpp?'（うら）':'')+'<span>やまふだ '+p.deck.length+'まい</span></span>';
     el.classList.remove('anim-flash');if(ui.anim&&ui.anim.flash&&ui.anim.flash[p.idx]){void el.offsetWidth;el.classList.add('anim-flash');}
   }
@@ -2498,6 +2718,7 @@ root.HGSave={create,mount,safeTree,clone};if(typeof module!=='undefined'&&module
       var state=document.createElement('span');state.className='card-state';state.textContent=ui.selectedAttacker===m?'えらんだ！':(Engine.canAttack(gameState,m)&&interactive&&gameState.phase==='battle'?'こうげき OK':gameState.phase==='battle'&&interactive?'おやすみ':'');div.appendChild(state);
       decorateMonDiv(div, m);
       el.appendChild(div);
+      cardFx.mons.push({ div: div, m: m });
     }
   }
 
@@ -2563,6 +2784,7 @@ root.HGSave={create,mount,safeTree,clone};if(typeof module!=='undefined'&&module
       }
       decorateMonDiv(div, m);
       el.appendChild(div);
+      cardFx.mons.push({ div: div, m: m });
     }
   }
 
@@ -2830,6 +3052,69 @@ if(typeof HGSave!=='undefined'){
  const valid=d=>{try{if(!d||!Object.hasOwn(d,'run')||!Object.hasOwn(d,'lan'))return false;if(d.lan)return typeof d.lan.origin==='string'&&/^\d{6}$/.test(d.lan.room)&&/^[a-f0-9]{48}$/.test(d.lan.token);if(!d.run)return true;return ['cpu','hotseat'].includes(d.mode)&&[0,1].includes(d.human)&&!!Engine.restore(d.run);}catch(e){return false;}};
  HGSave.mount('cards',{validate:valid,note:'じぶんの そうさできる ところで ほぞん。LANは PCが うごいている あいだ ふっきできます。',capture(old){if(online)return {lan:{origin:location.origin,room:online.room,token:online.token},run:null};if(gameState&&mode!=='tutorial'){if(gameState.phase==='gameover')return {run:null,lan:null};if(['charge','play','battle'].includes(gameState.phase)&&(mode==='hotseat'||gameState.acting===humanIdx))return {run:Engine.serialize(gameState),mode,human:humanIdx,lan:null};}return old;},restore(d){if(gameState&&!online&&gameState.phase!=='gameover')throw Error('たいせん中は きろくを もどせません。ページを ひらきなおしてね');if(d.lan){if(d.lan.origin!==location.origin)throw Error('この きろくは '+d.lan.origin+' の LANページで いれてね');location.hash='lan='+d.lan.room+'.'+d.lan.token;location.reload();return;}if(!d.run)throw Error('さいかいできる たいせんが ないよ');if(online)leaveLan();gameState=Engine.restore(d.run);mode=d.mode;humanIdx=d.human;tut=null;ui={selectedAttacker:null,anim:null,deadGhost:null,fullLogReturn:'screen-game',slots:[[null,null,null,null],[null,null,null,null]]};Sound.resume();if(mode==='hotseat')showPassScreen(function(){showScreen('screen-game');render();});else{showScreen('screen-game');render();}}});
 }
+
+  // ==== 演出（見た目だけ。ルール・通信・乱数は 変えない） ====
+  var cardFx = { anim: null, ghost: null, turn: null, attacks: 0, over: false, mons: [] };
+  function juiceRender() {
+    if (typeof HGJuice === 'undefined' || !gameState) return;
+    var anim = ui.anim;
+    if (gameState.acting !== cardFx.turn) { cardFx.turn = gameState.acting; cardFx.attacks = 0; }
+    var fresh = anim && anim !== cardFx.anim;
+    cardFx.anim = anim;
+    cardFx.mons.forEach(function (e) {
+      var at = HGJuice.at(e.div);
+      if (ui.deadGhost && e.m === ui.deadGhost.mon && cardFx.ghost !== e.m) {   // たおれた どうぶつは 後ろへ ふっとぶ
+        cardFx.ghost = e.m;
+        HGJuice.burst(at, { n: 26, speed: 380, size: 11 });
+        HGJuice.ring(at, '#fff', 110);
+        flingCard(e.div, ui.deadGhost.ownerIdx === selfIndex() ? 1 : -1);
+      }
+      if (!fresh) return;
+      if (anim.summonedCard === e.m) {
+        var foot = HGJuice.at(e.div, 0.5, 0.95);
+        HGJuice.dust(foot, 16, 40);
+        HGJuice.ring(at, '#ffe9a8', 80);
+        HGJuice.burst(at, { n: 10, shape: 'star', gravity: 100, speed: 220, colors: ['#fff27a', '#fff'] });
+      }
+      if (anim.hitCard === e.m) {
+        HGJuice.burst(at, { n: 14, speed: 300, colors: ['#ffd94d', '#ff8a70', '#fff'] });
+        HGJuice.ring(at, '#fff', 70);
+        HGJuice.shake($('app'), 5);
+      }
+    });
+    if (fresh && anim.attackerCard) {
+      cardFx.attacks += 1;
+      if (cardFx.attacks >= 2) HGJuice.word(null, cardFx.attacks + 'れんぞく こうげき!', { size: 30, slot: 'combo', t: 0.9 });
+    }
+    if (fresh && anim.bodyDmg) {
+      var bar = document.querySelector('.player-life.hp-hit');
+      var p = HGJuice.at(bar);
+      HGJuice.burst(p, { n: 18, speed: 320, colors: ['#ff6b6b', '#ffd94d', '#fff'] });
+      HGJuice.shake($('app'), 9, 320);
+      HGJuice.flash('#ff3030', 0.22);
+    }
+    if (gameState.phase === 'gameover' && !cardFx.over) {
+      cardFx.over = true;
+      HGJuice.flash('#fff', 0.5);
+      HGJuice.confetti(80);
+      HGJuice.word(null, 'けっちゃく!', { size: 56, t: 1.2 });
+    } else if (gameState.phase !== 'gameover') cardFx.over = false;
+  }
+  function flingCard(div, dir) {
+    if (!div.animate || !div.cloneNode || HGJuice.reduced()) return;
+    var r = div.getBoundingClientRect(), c = div.cloneNode(true);
+    c.style.cssText += ';position:fixed;margin:0;pointer-events:none;z-index:9000;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+    c.className = c.className.replace('anim-dead', '');
+    c.removeAttribute('id');
+    document.body.appendChild(c);
+    var a = c.animate([{ transform: 'none', opacity: 1, filter: 'brightness(3)' }, { transform: 'scale(1.12,.88)', opacity: 1, filter: 'brightness(2.4)', offset: 0.22 },
+      { transform: 'translate(' + dir * 140 + 'px,' + dir * 180 + 'px) rotate(' + dir * 220 + 'deg) scale(.3)', opacity: 0, filter: 'brightness(1)' }], { duration: 560, easing: 'ease-in', fill: 'forwards' });
+    a.onfinish = function () { c.remove(); };
+  }
+  render = (function (orig) {
+    return function () { cardFx.mons = []; var v = orig.apply(this, arguments); juiceRender(); return v; };
+  })(render);
+
 
   // 初期画面
   initAnimalUI();

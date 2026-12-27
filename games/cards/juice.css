@@ -1,0 +1,8 @@
+/* 演出: 当たった しゅんかんは 止まって つぶれ、そのあと はねる */
+.mon-card.anim-hit,.hp-hit{animation:juice-hit .46s ease-out!important}
+@keyframes juice-hit{0%,28%{transform:scale(1.14,.84);filter:brightness(2.8)}48%{transform:translateY(-10px) scale(.92,1.08);filter:brightness(1.6)}72%{transform:translateY(3px) scale(1.04,.97)}100%{transform:none;filter:none}}
+.mon-card.anim-summon{animation:juice-land .5s ease-out!important}
+@keyframes juice-land{0%{opacity:0;transform:translateY(-34px) scale(.85,1.2)}45%{opacity:1;transform:translateY(0) scale(1.22,.76)}70%{transform:translateY(-8px) scale(.95,1.06)}100%{transform:none}}
+.hp-dot.lost{animation:juice-lost 1s ease-in forwards}
+@keyframes juice-lost{0%,45%{background:#ffe9a8;transform:scale(1.5)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.mon-card.anim-hit,.hp-hit,.mon-card.anim-summon,.hp-dot.lost{animation:none!important}}

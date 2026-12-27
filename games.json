@@ -11,7 +11,7 @@
     "color": "#e0453b",
     "accent": "#ffd94d",
     "emoji": "🦸",
-    "ver": "1.0"
+    "ver": "1.1"
   },
   {
     "id": "quest",
@@ -26,7 +26,7 @@
     "color": "#5a4aa0",
     "accent": "#8ad4f5",
     "emoji": "🗼",
-    "ver": "3.33"
+    "ver": "3.34"
   },
   {
     "id": "survivors",
@@ -40,7 +40,7 @@
     "color": "#2f7d4a",
     "accent": "#a8e86a",
     "emoji": "⚔️",
-    "ver": "1.0"
+    "ver": "1.1"
   },
   {
     "id": "dash",
@@ -55,7 +55,7 @@
     "color": "#ff6b8a",
     "accent": "#ffd94d",
     "emoji": "💨",
-    "ver": "3.0"
+    "ver": "3.1"
   },
   {
     "id": "cards",
@@ -71,7 +71,7 @@
     "color": "#b0692c",
     "accent": "#ffd08a",
     "emoji": "🦖",
-    "ver": "0.4.0"
+    "ver": "0.5.1"
   },
   {
     "id": "team-battle",
@@ -86,7 +86,7 @@
     "color": "#285969",
     "accent": "#ffe1a0",
     "emoji": "🏆",
-    "ver": "1.1.0"
+    "ver": "1.1.1"
   },
   {
     "id": "kento-bridge",

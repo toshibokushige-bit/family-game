@@ -984,8 +984,9 @@
   }
 
   function renderBar(elId,p,name,isOpp){
-    var el=$(elId),dots='';for(var i=0;i<10;i++)dots+='<span class="hp-dot '+(i<p.hp?'':'empty')+'"></span>';
-    var bodyDmg=(ui.anim&&ui.anim.bodyDmg&&ui.anim.bodyDmg.idx===p.idx)?ui.anim.bodyDmg:null;
+    var el=$(elId),dots='';var bodyDmg=(ui.anim&&ui.anim.bodyDmg&&ui.anim.bodyDmg.idx===p.idx)?ui.anim.bodyDmg:null;
+    var lost=bodyDmg?Math.abs(parseInt(String(bodyDmg.text).replace(/[^0-9]/g,''),10)||0):0; // へった ぶんは おくれて きえる
+    for(var i=0;i<10;i++)dots+='<span class="hp-dot '+(i<p.hp?'':'empty'+(i<p.hp+lost?' lost':''))+'"></span>';
     el.innerHTML='<span class="name">'+escapeHtml(name)+'</span><span class="player-life hp-pill'+(bodyDmg?' hp-hit':'')+'"><b class="hp-num">♥ '+Math.max(0,p.hp)+'</b><small>/ 10</small><span class="hp-dots" aria-hidden="true">'+dots+'</span>'+(bodyDmg?'<span class="dmg-float body">'+escapeHtml(bodyDmg.text)+'</span>':'')+'</span><span class="cheer-info">おうえん <strong>'+(p.costTotal-p.costUsed)+'</strong> / '+p.costTotal+'</span><span class="turn-tag">'+(gameState.acting===p.idx?'いまの ばん':'')+'</span><span class="bar-info">てふだ '+p.hand.length+'まい'+(isOpp?'（うら）':'')+'<span>やまふだ '+p.deck.length+'まい</span></span>';
     el.classList.remove('anim-flash');if(ui.anim&&ui.anim.flash&&ui.anim.flash[p.idx]){void el.offsetWidth;el.classList.add('anim-flash');}
   }
@@ -1068,6 +1069,7 @@
       var state=document.createElement('span');state.className='card-state';state.textContent=ui.selectedAttacker===m?'えらんだ！':(Engine.canAttack(gameState,m)&&interactive&&gameState.phase==='battle'?'こうげき OK':gameState.phase==='battle'&&interactive?'おやすみ':'');div.appendChild(state);
       decorateMonDiv(div, m);
       el.appendChild(div);
+      cardFx.mons.push({ div: div, m: m });
     }
   }
 
@@ -1133,6 +1135,7 @@
       }
       decorateMonDiv(div, m);
       el.appendChild(div);
+      cardFx.mons.push({ div: div, m: m });
     }
   }
 

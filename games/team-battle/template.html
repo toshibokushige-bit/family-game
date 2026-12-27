@@ -27,11 +27,38 @@ const motionReduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced
 let gentle=motionReduced;
 function battlePosition(f,side,uid){const i=f.sides[side].findIndex(u=>u.uid===uid);return i<0?null:{x:140+i*139,y:side===0?308:116,w:129,h:116};}
 function bubble(label,x,y,color='#ffe0a0'){const w=Math.min(230,Math.max(104,label.length*15+24));x=Math.max(w/2+12,Math.min(948-w/2,x));rect(x-w/2,y-24,w,32,'#f7e6bc');text(label,x,y-2,16,'#263b48','center');ctx.fillStyle='#f7e6bc';ctx.beginPath();ctx.moveTo(x-5,y+8);ctx.lineTo(x+5,y+8);ctx.lineTo(x,y+14);ctx.fill();}
+/* ===== 演出（見た目だけ。勝敗や 計算は 変えない） ===== */
+let juiceSeen=null,prevHp=new Map(),ghostT=1;
+function juiceAt(x,y){return typeof HGJuice!=='undefined'?HGJuice.map(cv,x,y,960,540):null;}
+function juiceBattle(r,f,positions){
+ if(juiceSeen===f)return;
+ juiceSeen=f;
+ prevHp=new Map(frame>0?r.frames[frame-1].sides.flatMap(l=>l.map(u=>[u.uid,u.h])):[]);
+ if(typeof HGJuice==='undefined'||gentle)return;
+ const mid=u=>{const q=positions.get(u.uid);return q?juiceAt(q.x+q.w/2,q.y+q.h/2):null;};
+ const foot=u=>{const q=positions.get(u.uid);return q?juiceAt(q.x+q.w/2,q.y+q.h):null;};
+ if(f.type==='damage'){
+  let big=0;
+  for(const n of f.numbers||[]){const q=positions.get(n.uid);if(!q||n.value>=0)continue;const at=juiceAt(q.x+q.w/2,q.y+q.h/2);big=Math.max(big,-n.value);
+   HGJuice.burst(at,{n:Math.min(20,6-n.value),speed:240,colors:['#ffd94d','#ff8a70','#fff']});HGJuice.ring(at,'#fff',60);}
+  if(big)HGJuice.shake(cv,Math.min(10,3+big/2));
+  if(big>=8)HGJuice.flash('#fff',.25);
+ }
+ if(f.type==='death')for(const u of f.focus||[]){const at=mid(u);HGJuice.burst(at,{n:18,speed:300,size:10,colors:['#ff7aa8','#ffd94d','#fff','#9ab']});}
+ if(f.type==='summon')for(const u of f.focus||[]){HGJuice.dust(foot(u),14,34);HGJuice.pillar(foot(u),{w:90,h:150});}
+ if(f.type==='buff'||f.type==='ability')for(const u of f.focus||[])HGJuice.burst(mid(u),{n:10,shape:'star',speed:150,gravity:-200,colors:['#9ef5a0','#fff27a','#fff']});
+ if(f.type==='end'){
+  const me=r.x===0?0:r.y===0?1:-1;
+  if(me>=0&&f.winner===me){HGJuice.confetti(90);HGJuice.word(juiceAt(480,250),'かち！',{size:72,t:1.3});}
+  else if(me>=0&&f.winner>=0){HGJuice.flash('#203060',.4);}
+ }
+}
 function drawBattle(){
  const r=replay,f=r.frames[frame],p=Math.min(1,elapsed/(f.duration||700)),a=g.players[r.x],b=r.y>=0?g.players[r.y]:g.players[-r.y-2];
  text((b?.name||'おばけ')+(r.y<0?'の おばけ':''),24,106,18,'#ffafbc');
  text('あなたの チーム',24,299,18,'#9ce0f1');
  const positions=new Map();for(let side=0;side<2;side++)for(const u of f.sides[side])positions.set(u.uid,battlePosition(f,side,u.uid));
+ juiceBattle(r,f,positions);ghostT=p;
  // Attack path is visible before contact; the moving card is painted last.
  if(f.type==='attack'){
   const from=positions.get(f.actor.uid),to=positions.get(f.target.uid);
@@ -41,15 +68,23 @@ function drawBattle(){
  for(const {u,side} of units){const pos=positions.get(u.uid);let dx=0,dy=0,alpha=1;
   const focused=f.focus?.some(v=>v.uid===u.uid);
   if(f.type==='attack'&&f.actor.uid===u.uid&&!gentle){const to=positions.get(f.target.uid),travel=Math.sin(Math.PI*p)*.66;if(to){dx=(to.x-pos.x)*travel;dy=(to.y-pos.y)*travel;}}
-  if(f.type==='damage'&&!gentle)dx=Math.sin(p*Math.PI*10)*(1-p)*7;
-  if(f.type==='death'&&focused){alpha=1-p*.82;if(!gentle)dy=p*20;}
+  let sx=1,sy=1,rot=0;
+  const hurt=f.type==='damage'&&(f.numbers||[]).some(n=>n.uid===u.uid&&n.value<0);
+  if(f.type==='damage'&&!gentle)dx=p<.18?0:Math.sin(p*Math.PI*10)*(1-p)*7;
+  if(hurt&&!gentle){const k=p<.18?1:Math.max(0,1-(p-.18)*4);sx=1+.14*k;sy=1-.16*k;}          // ヒットストップと つぶれ
+  if(f.type==='attack'&&f.actor.uid===u.uid&&!gentle){const k=Math.sin(Math.PI*p);sx=1-.08*k;sy=1+.1*k;}
+  if(f.type==='death'&&focused){alpha=1-p*.82;if(!gentle){const k=p*p,dir=side?-1:1;dx=dir*k*150;dy=(pos.y<250?-1:1)*k*90-Math.sin(p*Math.PI)*30;rot=dir*k*4;sx=sy=1-k*.5;}}
   if(f.type==='summon'&&focused&&!gentle)dy=-Math.sin(p*Math.PI)*28;
   if(f.type==='end'&&f.winner===side&&!gentle)dy=-Math.abs(Math.sin(p*Math.PI*3))*9;
-  ctx.save();ctx.globalAlpha=alpha;card(u,pos.x+dx,pos.y+dy,pos.w,pos.h,()=>showDetail(u));ctx.restore();
+  ctx.save();ctx.globalAlpha=alpha;
+  if(rot||sx!==1||sy!==1){const cx=pos.x+dx+pos.w/2,cy=pos.y+dy+pos.h;ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(sx,sy);ctx.translate(-cx,-cy);}
+  card(u,pos.x+dx,pos.y+dy,pos.w,pos.h,()=>showDetail(u));
+  if(hurt&&p<.3&&!gentle){ctx.globalAlpha=.75*(1-p/.3);rect(pos.x+dx,pos.y+dy,pos.w,pos.h,'#fff');}   // ヒットフラッシュ
+  ctx.restore();
   if(focused&&f.type!=='death'){ctx.strokeStyle=f.type==='buff'?'#97e7b3':'#ffe0a0';ctx.lineWidth=3;ctx.strokeRect(pos.x-3,pos.y-3,pos.w+6,pos.h+6);}
  }
  // Numbers are anchored to their exact recipient, including counter-damage.
- for(const n of f.numbers||[]){const pos=positions.get(n.uid);if(!pos)continue;const rise=gentle?0:Math.sin(p*Math.PI/2)*20;const label=n.stat==='both'?'+'+n.value+'/+'+n.value:(n.value>0?'+':'')+n.value;rect(pos.x+31,pos.y+40-rise,68,35,n.value<0?'#933c4e':'#28694d');text(label,pos.x+65,pos.y+67-rise,28,'#fff8dd','center');}
+ for(const n of f.numbers||[]){const pos=positions.get(n.uid);if(!pos)continue;const rise=gentle?0:Math.sin(p*Math.PI/2)*20;const big=gentle?0:Math.max(0,1-p*4);const label=n.stat==='both'?'+'+n.value+'/+'+n.value:(n.value>0?'+':'')+n.value;rect(pos.x+31-big*12,pos.y+40-rise-big*8,68+big*24,35+big*16,n.value<0?'#933c4e':'#28694d');text(label,pos.x+65,pos.y+67-rise+big*4,28+big*18,'#fff8dd','center');}
  const focus=f.focus?.[0]||f.actor;
  if(f.label&&focus){const pos=positions.get(focus.uid);if(pos)bubble(f.label,pos.x+64,pos.y-8);}
  // Fixed story strip: short phase title + explanation, never over the cards.
@@ -78,6 +113,13 @@ function drawPurchase(){
  if(p>=1){fx=null;return;}
  // Briefly block purchases while the card travels, avoiding overlapping actions.
  buttons=[];
+ if(typeof HGJuice!=='undefined'&&!gentle){
+  if(!fx.j1){fx.j1=true;if(fx.type!=='merge')HGJuice.coins(juiceAt(816,118),juiceAt(fx.from.x+60,fx.from.y+50),6);}
+  if(!fx.j2&&p>(fx.type==='merge'?.52:.82)){fx.j2=true;
+   if(fx.type==='merge'){const at=juiceAt(480,265);HGJuice.pillar(juiceAt(480,340),{w:170,h:300,t:1});HGJuice.burst(at,{n:40,shape:'star',speed:460,gravity:150,colors:['#ffdf8c','#fff','#7be0ff']});HGJuice.ring(at,'#ffe3a1',220);HGJuice.flash('#fff',.35);}
+   else{const at=juiceAt(fx.to.x+60,fx.to.y+90);HGJuice.dust(at,12,44);HGJuice.ring(juiceAt(fx.to.x+60,fx.to.y+50),'#ffe3a1',70);}
+  }
+ }
  if(fx.type==='merge'){
   rect(0,0,960,540,'#10202ae0',0);
   text('3まい そろった！',480,125,31,'#ffe3a1','center');

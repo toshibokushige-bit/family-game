@@ -23,7 +23,7 @@ function card(u,x,y,w=120,h=98,fn=null){
  text('⚔ '+u.a,x+9,y+h-5,18,'#ffe19c');text('♥ '+Math.max(0,u.h),x+w-8,y+h-5,18,'#ffb6c1','right');
  if(d.tier){rect(x+6,y+25,30,17,'#1d3946d9',3);text('★'+d.tier,x+21,y+38,12,'#ffe09c','center');}
  if(u.shield){text('◈',x+w-12,y+40,23,'#a9eaff','right');}
- if(screen==='battle'){const max=Math.max(1,u.maxH||u.h);rect(x+3,y+h+1,w-6,4,'#463345',2);rect(x+3,y+h+1,(w-6)*Math.max(0,u.h)/max,4,'#87dcbb',2);}
+ if(screen==='battle'){const max=Math.max(1,u.maxH||u.h);rect(x+3,y+h+1,w-6,4,'#463345',2);const was=prevHp.get(u.uid);if(was>u.h){const v=was+(Math.max(0,u.h)-was)*Math.max(0,(ghostT-.4)/.6);rect(x+3,y+h+1,(w-6)*Math.max(0,Math.min(1,v/max)),4,'#fff1b0',2);}rect(x+3,y+h+1,(w-6)*Math.max(0,u.h)/max,4,'#87dcbb',2);}
  // Every visible card, including replay, opponents and rewards, can be inspected.
  if((fx&&screen==='prep')||modal?.detail||modal?.sell)return;
  const owned=screen==='prep'&&g&&[...g.players[0].board,...g.players[0].bench].some(v=>v.uid===u.uid);
