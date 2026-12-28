@@ -523,6 +523,21 @@ html,body{min-height:100%;height:auto}body{background:radial-gradient(ellipse at
  #player-zone #end-turn{grid-column:3;grid-row:3;width:112px;min-height:44px;font-size:13px;padding:8px 4px;margin:0;letter-spacing:0}
  #combat-screen>#hand{min-height:0;padding:14px 6px 8px;gap:10px}
 }
+/* 手ざわり: 一覧は ずらして出す・持ち上げた カードは 影が こくなる */
+.stag{animation:stagIn .3s cubic-bezier(.2,.8,.3,1) backwards;}
+@keyframes stagIn{from{opacity:0; translate:0 12px;}}
+#tb-hp,#tb-gold{display:inline-block;}
+.card{transition:transform .16s cubic-bezier(.2,.9,.3,1.5),box-shadow .16s,filter .16s;}
+.card:hover{box-shadow:0 16px 28px #000a;}
+.card.selected{box-shadow:0 0 0 3px #f7cd78,0 22px 34px #000c; transform:translateY(-10px) scale(1.04);}
+.card.lift{animation:cardLift .3s cubic-bezier(.2,.9,.3,1.6);}
+@keyframes cardLift{from{transform:none; box-shadow:0 7px 18px #00101955;}}
+#hand.picking .card:not(.selected){filter:brightness(.6) saturate(.7);}
+@media(hover:none){.card:not(.selected):hover{transform:none; box-shadow:0 7px 18px #00101955;}}
+.empty-state{margin:auto; padding:16px 20px; max-width:340px; color:#cfe0e2; font-size:14px; line-height:1.9; text-align:center; border:1px dashed #68828a; border-radius:14px;}
+#confirm-btns:has(.swipe){flex-direction:column; align-items:center;}
+.swipe{position:relative; width:260px; max-width:100%; height:56px; border-radius:30px; background:#0b222c; border:1px solid #c98a7a; display:flex; align-items:center; justify-content:center; padding-left:44px; box-sizing:border-box; font-size:13px; color:#ffd9d0; user-select:none;}
+#confirm-btns .swipe-knob{position:absolute; left:3px; top:3px; width:48px; height:48px; min-width:0; min-height:0; padding:0; border-radius:50%; touch-action:none; background:#d9694f; color:#fff; cursor:grab;}
 </style>
 </head>
 <body>
@@ -1732,7 +1747,7 @@ const ART_BG = {
 
 /* ================= じょうたい ================= */
 let S = null;
-const VERSION = "3.34";   // ★トップ画面に ひょうじ（デプロイ確認用）
+const VERSION = "3.35";   // ★トップ画面に ひょうじ（デプロイ確認用）
 /* ---------- なんいど ---------- */
 const DIFFS = {
   easy:   { key:"easy",   eHp:0.85, eDmg:0.85, pHpBonus:10, goldMul:1.0, potionDrop:0.70 },
@@ -2674,7 +2689,7 @@ function renderCombat(){
     const el=cardEl(card,{onclick:()=>clickCard(i)});
     if(!canPlay(card)) el.classList.add("unplayable");
     if(C.selected===i) el.classList.add("selected");
-    if(C.dealAnim){ el.classList.add("deal"); el.style.animationDelay=(i*70)+"ms"; }
+    if(C.dealAnim){ el.classList.add("deal"); el.style.animationDelay=(i*50)+"ms"; }
     h.appendChild(el);
   });
   C.dealAnim = false;
@@ -3487,7 +3502,6 @@ function qLater(ms,fn){ setTimeout(fn,ms); }
     const card=S.combat.hand[idx], def=card&&CARDS[card.id];
     orig(idx,target);
     if(!def) return;
-    HGJuice.punch($('energy-orb'),.78);
     if(def.type==='atk'){
       QJ.combo++;
       if(QJ.combo>=2&&S.combat&&aliveEnemies().length)
@@ -3555,6 +3569,176 @@ function qLevelUp(title){
     orig(msg);
     if(/つよくなった|きょうかした/.test(msg)) qLevelUp('パワーアップ!');
     else if(/たからもの ゲット/.test(msg)) qLevelUp('たからもの!');
+  }; }
+
+/* ================= 手ざわり（画面の 出し方と 操作の 手ごたえ。ゲームの 計算は 変えない） ================= */
+var UX={hand:null,vals:{},map:null};
+function uxMove(el){ return !!el&&typeof el.animate==='function'&&!HGJuice.reduced(); }
+function uxAll(id,sel){ const r=$(id); return r&&r.querySelectorAll?r.querySelectorAll(sel):[]; }
+// 一覧は いっぺんに 出さず、50msずつ ずらして 下から 12px
+function stagger(list){
+  Array.prototype.forEach.call(list||[],(el,i)=>{
+    if(!el||!el.classList) return;
+    el.classList.add('stag'); el.style.animationDelay=Math.min(i,12)*50+'ms';
+  });
+}
+// 数が かわったら 0.7倍に ちぢみ、1.25倍まで いきすぎて もどる
+function uxPop(el){ if(uxMove(el)) el.animate([{scale:'1'},{scale:'.7',offset:.2},{scale:'1.25',offset:.62},{scale:'1'}],{duration:400,easing:'ease-out'}); }
+function uxChanged(key,val,el){ const old=UX.vals[key]; UX.vals[key]=val; if(old!==undefined&&old!==val) uxPop(el); }
+// 押した しゅんかんに ちぢんで、はねて もどる
+document.addEventListener('pointerdown',e=>{
+  const el=e.target&&e.target.closest&&e.target.closest('button,.card,.char-card,.map-node,.potion,.relic,.shop-item,.enemy.targetable');
+  if(!el||el.disabled||!uxMove(el)) return;
+  const d=Math.min(.1,8/Math.max(80,el.offsetWidth));
+  el.animate([{scale:'1'},{scale:String(1-d),offset:.2},{scale:String(1+d*.8),offset:.6},{scale:'1'}],{duration:400,easing:'ease-out'});
+});
+function uxClone(el,r){
+  const g=el.cloneNode(true); g.classList.remove('stag','deal','lift','selected');
+  g.style.cssText+=`;position:fixed;margin:0;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;min-height:0;pointer-events:none;animation:none;visibility:visible;z-index:9000`;
+  return g;
+}
+// えらんだ カードは デッキボタンへ 飛んでいく
+function flyToDeck(el){
+  const deck=$('deck-btn'); if(!uxMove(el)||!deck) return;
+  const r=el.getBoundingClientRect(), t=deck.getBoundingClientRect();
+  if(!r.width||!t.width) return;
+  const g=uxClone(el,r); document.body.appendChild(g);
+  const dx=t.left+t.width/2-(r.left+r.width/2), dy=t.top+t.height/2-(r.top+r.height/2);
+  const a=g.animate([{transform:'none',opacity:1},{transform:'translate(0,-18px) scale(1.12)',opacity:1,offset:.28},{transform:`translate(${dx}px,${dy}px) scale(.12) rotate(12deg)`,opacity:.7}],{duration:560,easing:'ease-in',fill:'forwards'});
+  a.onfinish=()=>{ g.remove(); uxPop(deck); };
+  setTimeout(()=>g.remove(),900);
+}
+{ const orig=cardEl;
+  cardEl=function(card,opts={}){
+    let el; const click=opts.onclick;
+    if(click) opts=Object.assign({},opts,{onclick:function(ev){ if(el.closest&&el.closest('#reward-screen')) flyToDeck(el); return click.call(this,ev); }});
+    el=orig(card,opts); return el;
+  }; }
+// 大きく表示: 小さい カードが そのまま 広がり、とじると 同じ道を もどる
+function uxShared(d,real,other,back,done){
+  const to=real.getBoundingClientRect();
+  if(!to.width) return done();
+  const g=uxClone(real,to); g.style.transformOrigin='0 0'; d.appendChild(g); real.style.visibility='hidden';
+  const away=`translate(${other.left-to.left}px,${other.top-to.top}px) scale(${other.width/to.width},${other.height/to.height})`;
+  const a=g.animate(back?[{transform:'none'},{transform:away}]:[{transform:away},{transform:'none'}],{duration:back?200:280,easing:back?'ease-in':'cubic-bezier(.2,.9,.3,1.12)',fill:'forwards'});
+  let over=false; const end=()=>{ if(over) return; over=true; g.remove(); real.style.visibility=''; done(); };
+  a.onfinish=end; a.oncancel=end; setTimeout(end,500);
+}
+{ const orig=showCardZoom;
+  showCardZoom=function(card,opener){
+    const from=opener&&opener.getBoundingClientRect&&opener.getBoundingClientRect();
+    orig(card,opener);
+    const d=$('card-zoom'), real=d&&d.querySelector&&d.querySelector('.zoom-body .card');
+    if(!real||!from||!from.width||!uxMove(real)) return;
+    if(!d._shared){
+      d._shared=true;
+      const close=d.close.bind(d);
+      d.close=function(){
+        if(d._closing) return;
+        const op=d._opener, big=d.querySelector('.zoom-body .card');
+        const finish=()=>{ d._closing=false; if(op&&op.style) op.style.visibility=''; close(); };
+        const to=op&&op.isConnected&&op.getBoundingClientRect();
+        if(!d.open||!big||!to||!to.width) return finish();
+        d._closing=true; uxShared(d,big,to,true,finish);
+      };
+      d.addEventListener('cancel',e=>{ e.preventDefault(); d.close(); });
+      d.addEventListener('close',()=>{ if(d._opener&&d._opener.style) d._opener.style.visibility=''; });
+    }
+    opener.style.visibility='hidden';
+    uxShared(d,real,from,false,()=>{});
+  }; }
+// とりけせない 操作（カードを てばなす）だけは、すべらせて けってい
+function swipeConfirm(html,onYes,onNo){
+  const c=$('confirm'); $('confirm-msg').innerHTML=html;
+  const btns=$('confirm-btns'); btns.innerHTML='';
+  const track=document.createElement('div'); track.className='swipe';
+  const label=document.createElement('span'); label.textContent='すべらせて てばなす ▶▶';
+  const knob=document.createElement('button'); knob.type='button'; knob.className='swipe-knob'; knob.textContent='▶';
+  knob.setAttribute('aria-label','右へ すべらせて けってい（キーボードは 右の やじるし）');
+  track.appendChild(label); track.appendChild(knob);
+  const no=document.createElement('button'); no.textContent='やめる';
+  let x=0,start=null,done=false;
+  const max=()=>Math.max(1,track.clientWidth-knob.offsetWidth-8);
+  const set=v=>{ x=Math.max(0,Math.min(max(),v)); knob.style.translate=x+'px 0'; };
+  const finish=fn=>{ if(done) return; done=true; c.classList.remove('on'); if(fn) fn(); };
+  knob.onpointerdown=e=>{ start=e.clientX-x; knob.style.transition='none'; if(knob.setPointerCapture) knob.setPointerCapture(e.pointerId); };
+  knob.onpointermove=e=>{ if(start!==null) set(e.clientX-start); };
+  knob.onpointerup=()=>{
+    if(start===null) return; start=null;
+    if(x>=max()*.9){ AudioEng.sfx('wallet'); finish(onYes); }
+    else { knob.style.transition='translate .3s cubic-bezier(.2,.9,.3,1.5)'; set(0); }
+  };
+  knob.onpointercancel=()=>{ start=null; set(0); };
+  knob.onkeydown=e=>{
+    if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft') return;
+    e.preventDefault(); set(x+(e.key==='ArrowRight'?1:-1)*max()/4);
+    if(x>=max()-1){ AudioEng.sfx('wallet'); finish(onYes); }
+  };
+  no.onclick=()=>{ AudioEng.sfx('tap'); finish(onNo); };
+  btns.appendChild(track); btns.appendChild(no); c.classList.add('on');
+  if(knob.focus) knob.focus();
+}
+// 中身が ないときは、なにを 置く場所かを ひとこと
+const UX_EMPTY={draw:'やまふだは からっぽ。なくなると すてふだが まざって もどってくるよ',discard:'まだ なにも すてていないよ。つかった カードが ここに ならぶ',exhaust:'しょうめつした カードは まだ ない。その たたかいで 1かいきりの カードが ここに 入るよ'};
+function uxEmpty(host,text){ const p=document.createElement('p'); p.className='empty-state'; p.textContent=text; host.appendChild(p); }
+{ const orig=pickCardFromDeck;
+  pickCardFromDeck=function(title,filter,onPick,onCancel){
+    if(/てばなす/.test(title)){
+      const take=onPick;
+      onPick=card=>swipeConfirm(`<b>「${cname(card)}」</b>を てばなしますか？<br><span class='small'>てばなした カードは もどせません</span>`,()=>take(card),onCancel);
+    }
+    orig(title,filter,onPick,onCancel); stagger($('overlay-list').children);
+  }; }
+{ const orig=pickUpgradeFromDeck; pickUpgradeFromDeck=function(t,f,p,c){ orig(t,f,p,c); stagger($('overlay-list').children); }; }
+{ const orig=showDeck; showDeck=function(){ orig(); stagger($('overlay-list').children); }; }
+{ const orig=showPile;
+  showPile=function(which){
+    orig(which); if(!S||!S.combat) return;
+    if(!S.combat[which].length) uxEmpty($('overlay-list'),UX_EMPTY[which]); else stagger($('overlay-list').children);
+  }; }
+{ const orig=toChar; toChar=function(){ orig(); stagger($('char-grid').children); }; }
+{ const orig=victory; victory=function(){ orig(); stagger(uxAll('reward-screen','.card-list .card')); }; }
+{ const orig=restScreen; restScreen=function(){ orig(); stagger(uxAll('rest-screen','.opt-col button')); }; }
+{ const orig=eventScreen; eventScreen=function(){ orig(); stagger(uxAll('event-screen','button')); }; }
+{ const orig=shopScreen;
+  shopScreen=function(){
+    orig();
+    stagger(uxAll('shop-screen','.shop-item, .opt-col button'));
+    Array.prototype.forEach.call(uxAll('shop-screen','.shop-item .card'),el=>{
+      const buy=el.onclick;
+      el.onclick=function(){
+        const w=el.parentNode, was=w.classList.contains('sold');
+        buy.apply(this,arguments);
+        if(!was&&w.classList.contains('sold')) flyToDeck(el);
+      };
+    });
+  }; }
+{ const orig=showMap; showMap=function(){ orig(); if(UX.map!==S.map){ UX.map=S.map; stagger($('map-view').children); } }; }
+{ const orig=updateTopbar;
+  updateTopbar=function(){
+    orig(); if(!S) return;
+    uxChanged('hp',S.hp+'/'+S.maxHp,$('tb-hp'));
+    uxChanged('gold',S.gold,$('tb-gold'));
+    uxChanged('relic',S.relics.length,$('relic-row').lastElementChild);
+  }; }
+{ const orig=renderCombat;
+  renderCombat=function(){
+    orig();
+    const C=S.combat; if(!C) return;
+    const h=$('hand');
+    const prev=UX.hand&&UX.hand.combat===C?UX.hand:{uids:new Set(),sel:null};
+    let k=0;
+    C.hand.forEach((card,i)=>{
+      const el=h.children[i]; if(!el||!el.classList) return;
+      if(!prev.uids.has(card.uid)){
+        if(!el.classList.contains('deal')){ el.classList.add('deal'); el.style.animationDelay=(k++)*50+'ms'; }   // とちゅうで 引いた カード
+      } else if(C.selected===i&&prev.sel!==card.uid) el.classList.add('lift');
+    });
+    if(C.selected!==null) h.classList.add('picking'); else h.classList.remove('picking');
+    UX.hand={combat:C,uids:new Set(C.hand.map(c=>c.uid)),sel:C.selected!==null&&C.hand[C.selected]?C.hand[C.selected].uid:null};
+    if(!C.busy&&C.turn>0&&!C.hand.length&&aliveEnemies().length) uxEmpty(h,'てふだは ぜんぶ つかったよ。「ターンおわり」で つぎの てふだが くる');
+    uxChanged('energy',$('energy-orb').textContent,$('energy-orb'));
+    Array.prototype.forEach.call(uxAll('p-mechanics','.p-stat'),el=>uxChanged('stat:'+el.textContent.replace(/[0-9].*$/,''),el.textContent,el));
   }; }
 
 // AUTOSAVE ADAPTER
