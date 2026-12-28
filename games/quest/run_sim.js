@@ -12,7 +12,7 @@
    けんしょう項目:
      - <script> の構文チェック（Function 構築時に SyntaxError なら失敗）
      - あいことば v2: 1024パターン(10bit)往復一致 / 改ざん拒否 / 旧3文字互換
-     - カード209枚: desc()整合・え(イラスト/絵文字)の網羅・ぜんまい描画できること
+     - カード309枚: desc()整合・え(イラスト/絵文字)の網羅・ぜんまい描画できること
      - ステージ2の敵・やみのまおう(HP220)の定義
      - 新パワー/新カード効果を最小戦闘で単体検証
        (megaton/grand_finale/jido_barrier/kaiten_geri/vibrato/nomikurabe/
@@ -73,11 +73,11 @@ const SUITE = `
   /* --- カード / CARD_ART --- */
   const ma=[],df=[]; Object.keys(CARDS).forEach(id=>{ if(CARD_ART[id]===undefined)ma.push(id);
     try{CARDS[id].desc(Object.assign({},CARDS[id].v));CARDS[id].desc(Object.assign({},CARDS[id].v,CARDS[id].vu||{}));}catch(e){df.push(id);} });
-  ok("cards_total_209", Object.keys(CARDS).length===209, Object.keys(CARDS).length+"枚");
+  ok("cards_total_309", Object.keys(CARDS).length===309, Object.keys(CARDS).length+"枚");
   /* キャラごとの まいすう（v2.7で 1にん +10まい）*/
   {
     const per = {}; Object.keys(CARDS).forEach(id=>{ const c=CARDS[id].ch; per[c]=(per[c]||0)+1; });
-    const want = {kento:40, taichi:40, nozomi:42, erika:42, yushi:40, none:5};
+    const want = {kento:60, taichi:60, nozomi:62, erika:62, yushi:60, none:5};
     const bad = Object.keys(want).filter(c=>per[c]!==want[c]);
     ok("cards_per_char", bad.length===0, JSON.stringify(per));
   }
@@ -117,6 +117,49 @@ const SUITE = `
   }
   ok("stage_split", stageOf(14)===1 && stageOf(15)===2);
   ok("version_defined", typeof VERSION==="string" && VERSION.length>0, VERSION);
+
+  /* てきの こうげきモーション：テストかんきょうでは すぐに ダメージ処理へ すすむ */
+  {
+    let called=0;
+    enemyStrike({uid:999,spr:"slime",sprScale:4,move:{t:"atk",d:1}}, ()=>called++);
+    ok("strike_fallback_sync", called===1, "called="+called);
+    ok("strike_attack_moves", ["atk","multi","atk_debuff","blk_atk"].every(x=>isAttackMove({t:x})) && !["blk","buff","debuff","blk_buff"].some(x=>isAttackMove({t:x})));
+  }
+  /* v3.36：かまえの ルールと ついかカード */
+  {
+    DIFF=DIFFS.normal; newRun("yushi"); startCombat(["dsoldier"],"battle"); const Y=S.combat;
+    Y.busy=false; Y.energy=99;
+    ok("stance_starts_none", Y.stance===null);
+    ok("ochoko_first_turn_energy", (newRun("yushi"), startCombat(["dsoldier"],"battle"), S.combat.turn===1 && S.combat.energy===S.combat.energyMax+1 && S.combat.stance===null), "turn="+S.combat.turn+" e="+S.combat.energy);
+    const C3=S.combat; C3.busy=false; C3.energy=99;
+    setStance("calm");
+    ok("same_stance_calm_blocked", !canPlay(mkCard("cha_susuru")) && !canPlay(mkCard("y_zazen")));
+    ok("other_stance_allowed", canPlay(mkCard("kanpai")) && canPlay(mkCard("yoizamashi")) && canPlay(mkCard("tsue_ichigeki")));
+    setStance("wrath");
+    ok("same_stance_wrath_blocked", !canPlay(mkCard("kanpai")) && canPlay(mkCard("cha_susuru")));
+    setStance("exit");
+    ok("exit_always_allowed", canPlay(mkCard("yopparai_kenpo")) && canPlay(mkCard("kanpai")) && canPlay(mkCard("cha_susuru")));
+    /* 追加カードを 1まいずつ じっさいに つかう（つうじょう・きょうか後・3つの かまえ）*/
+    const ids=Object.keys(CARDS).filter(id=>/^(k|t|n|e|y)_/.test(id));
+    const bad=[];
+    ids.forEach(id=>[false,true].forEach(up=>[null,"calm","wrath"].forEach(st=>{
+      try{
+        newRun(CARDS[id].ch); startCombat(["dsoldier","dsoldier"],"battle"); const X=S.combat;
+        X.busy=false; X.energy=99; X.faith=9; X.wisdom=6; X.crit=40; X.stance=st;
+        X.enemies.forEach(e=>{ e.hp=e.maxHp=9999; e.st.poison=2; });
+        const c=mkCard(id,up); X.hand.push(c); playCard(X.hand.length-1, X.enemies[0]);
+        const bads=[X.blk,X.energy,X.faith,X.wisdom,X.crit,S.hp,X.enemies[0].hp].some(v=>!Number.isFinite(v));
+        if(bads) bad.push(id);
+        startPlayerTurn();
+      }catch(e){ bad.push(id+":"+e.message); }
+    })));
+    ok("v336_cards_100", ids.length===100, ids.length);
+    ok("v336_cards_all_playable", bad.length===0, bad.slice(0,6).join());
+    const pows=ids.filter(id=>CARDS[id].pk);
+    ok("v336_power_keys_set", pows.every(id=>{ newRun(CARDS[id].ch); startCombat(["dsoldier"],"battle"); const X=S.combat; X.busy=false; X.energy=99; X.enemies[0].hp=999;
+      const before=(X.powers&&X.powers[CARDS[id].pk])||0; X.hand.push(mkCard(id)); playCard(X.hand.length-1,X.enemies[0]); return X.powers[CARDS[id].pk]===before+CARDS[id].v.n; }), pows.length);
+    S.combat=null;
+  }
 
   /* --- ルート分岐マップ --- */
   const pathLen = cols => cols.reduce((n,c)=> n + (c.kind==="single"?1:c.lanes[0].nodes.length), 0);
@@ -308,7 +351,7 @@ const SUITE = `
   BS3();RE3(999);for(let i=0;i<6;i++)W.discard.push(mkCard("renda"));x0=W.enemies[0].hp;PL3("mottainai_seishin");
   ok("mottainai_discard_scale", (x0-W.enemies[0].hp)===6, "d="+(x0-W.enemies[0].hp));         // すてふだ6×1
   BS3();RE3(999);for(let i=0;i<5;i++)W.discard.push(mkCard("renda"));x0=W.enemies[0].hp;PL3("banzai_kanpai");
-  ok("banzai_kanpai_wrath", (x0-W.enemies[0].hp)===26 && W.stance==="wrath", "d="+(x0-W.enemies[0].hp));  // (8+5)×2(ほろよい)
+  ok("banzai_kanpai_wrath", (x0-W.enemies[0].hp)===32 && W.stance==="wrath", "d="+(x0-W.enemies[0].hp));  // (11+5)×2(ほろよい)
 
   /* すばやさ(dex) */
   BS3();RE3(999);PL3("hayate_dash"); ok("hayate_dash_dex", W.st.dex===2 && W.blk===5, "dex="+W.st.dex+" blk="+W.blk);  // b2+1(底上げ)+dex2(そのばで のる)
@@ -368,7 +411,7 @@ const SUITE = `
   BS3();RE3(999);{ const g0=S.gold; PL3("otakara_dorobo"); ok("otakara_dorobo_gold", S.gold===g0+15, "gold="+S.gold); }
 
   /* かまえ／じこダメージ */
-  BS3();RE3(999);PL3("zen_no_kokoro"); ok("zen_no_kokoro_calm", W.stance==="calm" && W.blk===11, "blk="+W.blk);  // (b5+1)+cb5
+  BS3();RE3(999);PL3("zen_no_kokoro"); ok("zen_no_kokoro_calm", W.stance==="calm" && W.blk===15, "blk="+W.blk);  // (b8+1)+cb6
   BS3();RE3(999);S.hp=50;S.maxHp=100;W.energy=1;
   { const cd=mkCard("ikki_nomi"); W.hand.push(cd); playCard(W.hand.length-1,null); }
   ok("ikki_nomi_cost", S.hp===46 && W.energy===3, "hp="+S.hp+" e="+W.energy);
@@ -469,7 +512,7 @@ const SUITE = `
   BSN();REN(999,2);N.powers={stance_dmg:5};N.stance=null;y0=N.enemies[0].hp;setStance("wrath");
   ok("stance_dmg_on_change", N.enemies.every(e=>(y0-e.hp)>=5), "d="+(y0-N.enemies[0].hp));
   BSN();REN(999);y0=N.enemies[0].hp;PLN("yoi_no_hate");
-  ok("yoi_no_hate_wrath", (y0-N.enemies[0].hp)===18 && N.stance==="wrath", "d="+(y0-N.enemies[0].hp));   // d9 ×2(ほろよい)
+  ok("yoi_no_hate_wrath", (y0-N.enemies[0].hp)===26 && N.stance==="wrath", "d="+(y0-N.enemies[0].hp));   // d13 ×2(ほろよい)
 
   /* --- v3.2: てき10たい / イベント10しゅ / たからもの20しゅ --- */
   {

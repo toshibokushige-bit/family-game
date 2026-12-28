@@ -4221,5 +4221,1305 @@
       "ratio": 1.0025510204081634
     },
     "pixelHash": "ef4bfd056cc3dcc6130ece1c56c1fbde928e80fd5391d2f4cdd43906457be2ca"
+  },
+  "k_hijiuchi": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 0,
+    "actor": "kento",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_nidan_geri": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 1,
+    "actor": "kento",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_sunakake": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 2,
+    "actor": "kento",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_ukemi": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 3,
+    "actor": "kento",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_tsumiage": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 4,
+    "actor": "kento",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_mawarikomi": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 5,
+    "actor": "kento",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_oiuchi": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 6,
+    "actor": "kento",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_kakegoe": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 7,
+    "actor": "kento",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_tonkachi": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 8,
+    "actor": "taichi",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_gomu": {
+    "tier": "common",
+    "sheet": "v336-c1",
+    "tile": 9,
+    "actor": "taichi",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_memo": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 0,
+    "actor": "taichi",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_dougubako": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 1,
+    "actor": "taichi",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_nurigusuri": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 2,
+    "actor": "taichi",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_bane": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 3,
+    "actor": "taichi",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_dokumizu": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 4,
+    "actor": "taichi",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_kumitate": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 5,
+    "actor": "taichi",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_turnkick": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 6,
+    "actor": "nozomi",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_tebyoshi": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 7,
+    "actor": "nozomi",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_ojigi": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 8,
+    "actor": "nozomi",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_ribbon": {
+    "tier": "common",
+    "sheet": "v336-c2",
+    "tile": 9,
+    "actor": "nozomi",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_otodama": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 0,
+    "actor": "nozomi",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_kurukuru": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 1,
+    "actor": "nozomi",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_hug": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 2,
+    "actor": "nozomi",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_yamabiko": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 3,
+    "actor": "nozomi",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_futon": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 4,
+    "actor": "erika",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_osoji": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 5,
+    "actor": "erika",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_apron": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 6,
+    "actor": "erika",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_call": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 7,
+    "actor": "erika",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_tokipan": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 8,
+    "actor": "erika",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_sweets": {
+    "tier": "common",
+    "sheet": "v336-c3",
+    "tile": 9,
+    "actor": "erika",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_matomegai": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 0,
+    "actor": "erika",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_nitogiri": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 1,
+    "actor": "erika",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_tsuemawashi": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 2,
+    "actor": "yushi",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_shinkyu": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 3,
+    "actor": "yushi",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_choinomi": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 4,
+    "actor": "yushi",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_shirafu": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 5,
+    "actor": "yushi",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_zazen": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 6,
+    "actor": "yushi",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_yoipunch": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 7,
+    "actor": "yushi",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_omizu": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 8,
+    "actor": "yushi",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_yurayura": {
+    "tier": "common",
+    "sheet": "v336-c4",
+    "tile": 9,
+    "actor": "yushi",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_gorenda": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 0,
+    "actor": "kento",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_uzumaki": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 1,
+    "actor": "kento",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_kageuchi": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 2,
+    "actor": "kento",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_sutemi": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 3,
+    "actor": "kento",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_zanzo": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 4,
+    "actor": "kento",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_mikarusa": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 5,
+    "actor": "kento",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_nagareboshi": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 6,
+    "actor": "kento",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_shinobi": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 7,
+    "actor": "kento",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_drill": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 8,
+    "actor": "taichi",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_dokugiri": {
+    "tier": "uncommon",
+    "sheet": "v336-u1",
+    "tile": 9,
+    "actor": "taichi",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_bakuyaku": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 0,
+    "actor": "taichi",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_denki": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 1,
+    "actor": "taichi",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_armor": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 2,
+    "actor": "taichi",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_bunseki": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 3,
+    "actor": "taichi",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_dokuhanno": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 4,
+    "actor": "taichi",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_nisshi": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 5,
+    "actor": "taichi",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_heartbeam": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 6,
+    "actor": "nozomi",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_onpa": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 7,
+    "actor": "nozomi",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_melody": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 8,
+    "actor": "nozomi",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_nemuri": {
+    "tier": "uncommon",
+    "sheet": "v336-u2",
+    "tile": 9,
+    "actor": "nozomi",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_voitore": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 0,
+    "actor": "nozomi",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_otobarrier": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 1,
+    "actor": "nozomi",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_gokigen": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 2,
+    "actor": "nozomi",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_hanauta": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 3,
+    "actor": "nozomi",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_hagane": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 4,
+    "actor": "erika",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_tokizan": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 5,
+    "actor": "erika",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_hikarikabe": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 6,
+    "actor": "erika",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_kiai": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 7,
+    "actor": "erika",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_honki": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 8,
+    "actor": "erika",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_engine": {
+    "tier": "uncommon",
+    "sheet": "v336-u3",
+    "tile": 9,
+    "actor": "erika",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_senpu": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 0,
+    "actor": "erika",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_nikki": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 1,
+    "actor": "erika",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_shichiten": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 2,
+    "actor": "yushi",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_shizukarai": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 3,
+    "actor": "yushi",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_oomiki": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 4,
+    "actor": "yushi",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_yuyu": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 5,
+    "actor": "yushi",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_abarezake": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 6,
+    "actor": "yushi",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_hirameki": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 7,
+    "actor": "yushi",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_kamaenaoshi": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 8,
+    "actor": "yushi",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_tatsujin": {
+    "tier": "uncommon",
+    "sheet": "v336-u4",
+    "tile": 9,
+    "actor": "yushi",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_bunshin_ougi": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 0,
+    "actor": "kento",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_shiden": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 1,
+    "actor": "kento",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_saisoku": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 2,
+    "actor": "kento",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "k_muso": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 3,
+    "actor": "kento",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_denjiho": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 4,
+    "actor": "taichi",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_robo": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 5,
+    "actor": "taichi",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_overheat": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 6,
+    "actor": "taichi",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "t_daihakken": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 7,
+    "actor": "taichi",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_solo": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 8,
+    "actor": "nozomi",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_shower": {
+    "tier": "rare",
+    "sheet": "v336-r1",
+    "tile": 9,
+    "actor": "nozomi",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_aura": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 0,
+    "actor": "nozomi",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "n_kazokuuta": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 1,
+    "actor": "nozomi",
+    "crop": {
+      "x": 25,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_hahagiri": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 2,
+    "actor": "erika",
+    "crop": {
+      "x": 50,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_arittake": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 3,
+    "actor": "erika",
+    "crop": {
+      "x": 75,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_oshikatsu": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 4,
+    "actor": "erika",
+    "crop": {
+      "x": 100,
+      "y": 0,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "e_hahatsuyo": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 5,
+    "actor": "erika",
+    "crop": {
+      "x": 0,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_tenchi": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 6,
+    "actor": "yushi",
+    "crop": {
+      "x": 25,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_mushin": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 7,
+    "actor": "yushi",
+    "crop": {
+      "x": 50,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_daigo": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 8,
+    "actor": "yushi",
+    "crop": {
+      "x": 75,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
+  },
+  "y_shugyo": {
+    "tier": "rare",
+    "sheet": "v336-r2",
+    "tile": 9,
+    "actor": "yushi",
+    "crop": {
+      "x": 100,
+      "y": 100,
+      "bx": 500,
+      "by": 200,
+      "ratio": 1
+    }
   }
 }
